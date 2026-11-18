@@ -15,6 +15,7 @@ public static class LocChupToaDo
         var go = new GameObject("_CamChup"); var cam = go.AddComponent<Camera>();
         cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.05f, 0.06f, 0.09f); cam.nearClipPlane = 0.02f; cam.farClipPlane = 60;
         var den = go.AddComponent<Light>(); den.type = LightType.Point; den.range = 5; den.intensity = 0.5f;
+        if (System.IO.File.Exists(F) && System.IO.File.ReadAllText(F).Contains("khongden")) den.enabled = false;   // [10/11] kiểm tra đèn: chụp chỉ bằng đèn trong cảnh
         var rt = new RenderTexture(W, H, 24); cam.targetTexture = rt;
         var ci = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var line in System.IO.File.ReadAllLines(F))

@@ -49,33 +49,51 @@ public static class LocNhayCua
         }
         // [29/10] chỉ ghép cặp có ít nhất một tam giác "cũ" (kết cấu, đồ chưa nâng cấp): hai lưới nâng cấp nằm cùng mặt phẳng
         // (vd. mọi đáy đồ trên sàn z=0) không cần so với nhau — trước đây ghép N² làm bước này treo hàng chục phút.
-        var grid = new Dictionary<(int, int, int, int), List<int>>(); var gridCu = new Dictionary<(int, int, int, int), List<int>>();
+        // [13/11] thêm ô không gian 2 m vào khoá: trước đây chỉ gom theo hướng + mặt phẳng nên cả mặt sàn (đáy mọi đồ đặt trên sàn) là một nhóm
+        //  hàng chục nghìn tam giác → so N² cặp, mỗi lượt > 1 phút (cả bước 20 phút). Hai tam giác chồng nhau thì hộp bao giao nhau → chắc chắn
+        //  chung ít nhất một ô; cặp gặp ở nhiều ô chỉ tính một lần (HashSet). Kết quả như cũ, thứ tự cặp sắp theo chỉ số cho ổn định.
+        const float O = 2f;
+        var grid = new Dictionary<(int, int, int, int, int, int, int), List<int>>(); var gridCu = new Dictionary<(int, int, int, int, int, int, int), List<int>>();
         for (int i = 0; i < tris.Count; i++)
         {
-            var n = tris[i].n; var k = (Mathf.RoundToInt(n.x * 40), Mathf.RoundToInt(n.y * 40), Mathf.RoundToInt(n.z * 40), Mathf.RoundToInt(tris[i].d / 0.002f));
-            if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<int>(); l.Add(i);
-            if (!moi[tris[i].r] || nho[tris[i].r]) { if (!gridCu.TryGetValue(k, out var lc)) gridCu[k] = lc = new List<int>(); lc.Add(i); }
+            var t = tris[i]; var n = t.n;
+            int nx = Mathf.RoundToInt(n.x * 40), ny = Mathf.RoundToInt(n.y * 40), nz = Mathf.RoundToInt(n.z * 40), dq = Mathf.RoundToInt(t.d / 0.002f);
+            var lo = Vector3.Min(t.a, Vector3.Min(t.b, t.c)); var hi = Vector3.Max(t.a, Vector3.Max(t.b, t.c));
+            int x0 = Mathf.FloorToInt(lo.x / O), x1 = Mathf.FloorToInt(hi.x / O), y0 = Mathf.FloorToInt(lo.y / O), y1 = Mathf.FloorToInt(hi.y / O), z0 = Mathf.FloorToInt(lo.z / O), z1 = Mathf.FloorToInt(hi.z / O);
+            bool cu = !moi[t.r] || nho[t.r];
+            for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++)
+            {
+                var k = (nx, ny, nz, dq, x, y, z);
+                if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<int>(); l.Add(i);
+                if (cu) { if (!gridCu.TryGetValue(k, out var lc)) gridCu[k] = lc = new List<int>(); lc.Add(i); }
+            }
         }
-        var caps = new List<Cap>();
+        var daXet = new HashSet<long>(); var tim = new List<(int a, int b)>();
         foreach (var kv in gridCu)
             for (int dd = -1; dd <= 1; dd++)
             {
-                if (!grid.TryGetValue((kv.Key.Item1, kv.Key.Item2, kv.Key.Item3, kv.Key.Item4 + dd), out var l2)) continue;
+                var k = kv.Key;
+                if (!grid.TryGetValue((k.Item1, k.Item2, k.Item3, k.Item4 + dd, k.Item5, k.Item6, k.Item7), out var l2)) continue;
                 var l1 = kv.Value;
                 for (int ii = 0; ii < l1.Count; ii++)
                 for (int jj = 0; jj < l2.Count; jj++)
                 {
                     int ia = l1[ii], ib = l2[jj];
                     if (ia == ib) continue;
-                    if ((!moi[tris[ib].r] || nho[tris[ib].r]) && (dd < 0 || (dd == 0 && ib < ia))) continue;   // cặp cũ–cũ: chỉ đếm một lần (như bản trước)
+                    bool cuB = !moi[tris[ib].r] || nho[tris[ib].r];
+                    if (cuB && ib < ia) continue;   // cặp cũ–cũ: chỉ xét một chiều (ia < ib)
+                    if (!daXet.Add(((long)ia << 32) | (uint)ib)) continue;   // đã xét ở ô khác
                     Tri A = tris[ia], B = tris[ib];
                     if (A.r == B.r && moi[A.r] && !nho[A.r]) continue;
                     if (Vector3.Dot(A.n, B.n) < 0.9998f || Mathf.Abs(A.d - B.d) > LechMax) continue;
                     if (dem[A.r] != null && dem[B.r] != null && dem[A.r] != dem[B.r]) continue;   // bản Đêm 1/2/3 chồng chỗ nhau nhưng chỉ bật 1 bản
                     if (Mathf.Abs(Vector3.Dot(A.n, B.b) - A.d) > LechMax || Mathf.Abs(Vector3.Dot(A.n, B.c) - A.d) > LechMax) continue;
-                    if (Overlap(A, B)) caps.Add(new Cap { A = A, B = B });
+                    if (Overlap(A, B)) tim.Add((ia, ib));
                 }
             }
+        tim.Sort();
+        var caps = new List<Cap>(tim.Count);
+        foreach (var (ia, ib) in tim) caps.Add(new Cap { A = tris[ia], B = tris[ib] });
         return caps;
     }
 
@@ -129,6 +147,8 @@ public static class LocNhayCua
         var moved = new HashSet<(int, int, int, int)>();   // renderer + trục đã dời trong lượt này
         var triMove = new Dictionary<int, Dictionary<int, Vector3>>();   // renderer → đỉnh → dịch (world)
         var triDel = new Dictionary<int, HashSet<(int, int)>>();          // renderer → (sub, ti) xoá
+        var triCache = new Dictionary<(int, int), int[]>();   // [13/11] GetTriangles chép cả mảng chỉ số mỗi lần gọi → lấy một lần cho mỗi (renderer, submesh)
+        int[] Tris(int ri, int sub) { if (!triCache.TryGetValue((ri, sub), out var a)) triCache[(ri, sub)] = a = rs[ri].GetComponent<MeshFilter>().sharedMesh.GetTriangles(sub); return a; }
         int n = 0;
         foreach (var c in caps)
         {
@@ -154,8 +174,7 @@ public static class LocNhayCua
             else
             {
                 var lose = c.A.area <= c.B.area ? c.A : c.B; var win = lose.ti == c.A.ti && lose.sub == c.A.sub ? c.B : c.A;
-                var m = rs[lose.r].GetComponent<MeshFilter>().sharedMesh;
-                var li = m.GetTriangles(lose.sub); var wi = m.GetTriangles(win.sub);
+                var li = Tris(lose.r, lose.sub); var wi = Tris(win.r, win.sub);
                 var lv = new[] { li[lose.ti], li[lose.ti + 1], li[lose.ti + 2] }; var wv = new[] { wi[win.ti], wi[win.ti + 1], wi[win.ti + 2] };
                 if (lv.Intersect(wv).Count() == 3)
                 {
@@ -200,14 +219,19 @@ public static class LocNhayCua
         var log = new StringBuilder("SỬA NHÁY (đẩy bên nhỏ ra trước 0,8 mm)\n"); doi.Clear();
         int tong = 0;
         int truoc = int.MaxValue;
+        var dh = System.Diagnostics.Stopwatch.StartNew();   // [13/11] ghi thời gian từng lượt
         for (int lan = 1; lan <= 8; lan++)
         {
+            double t0 = dh.Elapsed.TotalSeconds;
             var caps = Find(null, AllRends(), out var rs);
-            log.AppendLine($"── Lượt {lan} cả nhà: {caps.Count} cặp tam giác");
+            double t1 = dh.Elapsed.TotalSeconds;
+            log.AppendLine($"── Lượt {lan} cả nhà: {caps.Count} cặp tam giác   (quét {t1 - t0:0.0} s)");
             if (caps.Count == 0 || caps.Count >= truoc) break;
             truoc = caps.Count;
             tong += FixCaps(caps, rs, log);
+            log.AppendLine($"   (sửa {dh.Elapsed.TotalSeconds - t1:0.0} s)");
         }
+        log.AppendLine($"   [cả nhà xong: {dh.Elapsed.TotalSeconds:0.0} s]");
         // mỗi cửa ở tư thế còn lại (đang đóng → mở thử, đang mở → đóng thử)
         foreach (var d in Object.FindObjectsByType<LocDoor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
         {
@@ -223,6 +247,7 @@ public static class LocNhayCua
             }
             t.SetPositionAndRotation(p0, r0); t.localScale = s0;
         }
+        log.AppendLine($"   [các cửa xong: {dh.Elapsed.TotalSeconds:0.0} s]");
         var con = Find(null, AllRends(), out _);
         log.AppendLine($"\nCÒN LẠI cả nhà: {con.Count} cặp tam giác");
         System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_SuaNhay.txt", log.ToString());

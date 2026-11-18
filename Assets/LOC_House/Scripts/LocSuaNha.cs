@@ -138,7 +138,7 @@ public static class LocSuaNha
         var tam = new Vector3(p.x + (xp - xn) / 2f, p.y + Mathf.Max(0.3f, len - 0.35f), p.z + (zp - zn) / 2f);
         var g = new GameObject("DenPhu_Nhim"); g.transform.SetParent(den.transform, false); g.transform.position = tam;
         var phu = g.AddComponent<Light>();
-        phu.type = LightType.Point; phu.color = den.color; phu.shadows = LightShadows.None;
+        phu.type = LightType.Point; phu.color = den.color; phu.shadows = LightShadows.Soft;   // [10/11] không bóng thì lọt ra hành lang qua tường
         phu.range = Mathf.Clamp(Mathf.Max(xp + xn, zp + zn) * 0.85f, 2.5f, 5f);
         phu.intensity = den.intensity * TI_LE_DEN_PHU;
         g.AddComponent<LocDenTheo>().Gan(den, phu);

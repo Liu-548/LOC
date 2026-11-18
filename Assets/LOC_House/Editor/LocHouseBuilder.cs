@@ -51,12 +51,28 @@ public static partial class LocHouseBuilder
     static Material Duong => M("M_Duong", "#2A2A2C");
     static Material NhaBen => M("M_NhaHangXom", "#9C9484");
 
+    // [13/11] dựng nhanh: chỉ lưu scene của một đêm (bỏ lưu scene tạm ~50 MB + mở/lưu lại 2 đêm kia). Scene 2 đêm còn lại giữ nguyên bản cũ.
+    [MenuItem("LOC/Dựng nhà LỘC — chỉ Đêm 1")] static void BuildDem1() => Build(1);
+    [MenuItem("LOC/Dựng nhà LỘC — chỉ Đêm 2")] static void BuildDem2() => Build(2);
+    [MenuItem("LOC/Dựng nhà LỘC — chỉ Đêm 3")] static void BuildDem3() => Build(3);
+    // [13/11] đo thời gian từng bước → Assets/LOC_House/BaoCao_ThoiGian.txt (biết bước nào chậm để tối ưu tiếp)
+    static System.Diagnostics.Stopwatch dongHo; static System.Text.StringBuilder tgLog; static double tgTruoc;
+    static void Moc(string buoc)
+    {
+        if (dongHo == null) return;
+        double t = dongHo.Elapsed.TotalSeconds;
+        tgLog.AppendLine($"{t - tgTruoc,7:0.0} s   (tổng {t,6:0.0} s)   {buoc}"); tgTruoc = t;
+    }
+
     [MenuItem("LOC/Dựng nhà LỘC (tạo scene)")]
-    public static void Build()
+    public static void Build() => Build(0);
+    public static void Build(int chiDem)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        dongHo = System.Diagnostics.Stopwatch.StartNew(); tgTruoc = 0;
+        tgLog = new System.Text.StringBuilder($"DỰNG NHÀ LỘC {(chiDem > 0 ? "— chỉ Đêm " + chiDem : "— cả 3 đêm")}  {System.DateTime.Now:dd/MM HH:mm:ss}\n");
         for (int d = 1; d <= 3; d++)   // giữ bản cũ phòng khi đã sửa tay trong scene
-            if (System.IO.File.Exists(CanhDem(d)))
+            if ((chiDem == 0 || chiDem == d) && System.IO.File.Exists(CanhDem(d)))
             {
                 System.IO.Directory.CreateDirectory("LOC_Backup");
                 System.IO.File.Copy(CanhDem(d), $"LOC_Backup/LOC_NhaLoc_Dem{d}_{System.DateTime.Now:yyyyMMdd_HHmmss}.unity", true);
@@ -66,6 +82,7 @@ public static partial class LocHouseBuilder
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         root = new GameObject("NhaLoc").transform;
+        Moc("sao lưu scene cũ + scene mới");
 
         MoiTruong();
         SanTruoc();
@@ -77,6 +94,7 @@ public static partial class LocHouseBuilder
         DoVatV35();   // [29/10] đồ vật còn thiếu theo v3.3 (LocHouseBuilder_V35) — trước rà soát để thả chạm mặt đỡ
         CongTacToanNha();   // [29/9 tối] cụm công tắc mới cho từng phòng
         NguoiChoi();
+        Moc("kết cấu nhà + đồ vật (MoiTruong → NguoiChoi)");
 
         var tuLog = new System.Text.StringBuilder("TỦ MỞ ĐƯỢC (LocTuMo)\n");
         LocTuMo.Apply(root, tuLog);   // [2/10] tách cánh tủ → LocDoor, khoét thân + lắp hộc trong
@@ -84,10 +102,13 @@ public static partial class LocHouseBuilder
         LocChiTiet.Apply(root);   // gán texture chi tiết cho món còn màu phẳng
         System.IO.File.AppendAllText("Assets/LOC_House/BaoCao_TuMo.txt", "\n[23/10] ĐỒ TRONG TỦ THÒ QUA CÁNH ĐÓNG → LÙI VÀO:\n" + DayDoTrongTuVaoTrong(root));
         System.IO.File.AppendAllText("Assets/LOC_House/BaoCao_TuMo.txt", "\n[23/10] LỚP MỎNG TRÊN MẶT CÁNH → GẮN VÀO CÁNH:\n" + GanLopMongVaoCanh(root));
+        Moc("tủ mở được + texture chi tiết");
         FixZFight();
+        Moc("FixZFight");
         var pre = root.GetComponentsInChildren<LocProp>(true).ToDictionary(x => x, x => x.transform.position);
         var audit = LocSceneAudit.Run();          // chạy khi Đêm 2/3 còn bật để rà cả ba đêm
         System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_RaSoat.txt", audit);
+        Moc("rà soát vật thể (LocSceneAudit)");
         // món bị rà soát dời xa vị trí đặt ban đầu (>25 cm) → thường là toạ độ đặt chưa hợp lý
         var moved = pre.Where(kv => kv.Key && (kv.Key.transform.position - kv.Value).magnitude > 0.25f)
                        .OrderByDescending(kv => (kv.Key.transform.position - kv.Value).magnitude)
@@ -98,11 +119,14 @@ public static partial class LocHouseBuilder
         System.IO.File.AppendAllText("Assets/LOC_House/BaoCao_ViTriBiDoi.txt", "\n\nĐỒ LỌT VÀO HẦM ĐÃ NHẤC RA (hầm chỉ giữ đồ thiết kế gốc):\n" + (hamLog.Length > 0 ? hamLog : "  (không có)\n"));
 
         System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_LanCan.txt", LanCanRaSoat());   // [30/9] lan can nào cắm vào kết cấu
+        Moc("hầm sạch + bụi phòng Khôi + lan can");
         Sua0111();   // [1/11] sửa theo kiểm thử Major.docx + chơi tay 01/11 (LocHouseBuilder_Sua0111)
         Sua0211();   // [2/11] sửa theo khu: bàn thờ vong, bếp, nồi to, chén vỡ hầm (LocHouseBuilder_Sua0211)
+        Moc("Sua0111 + Sua0211");
         LocNhayCua.Sua();   // [1/10] mặt đồng phẳng chồng nhau (cả nhà + từng cửa ở tư thế còn lại) → đẩy bên nhỏ ra trước 0,8 mm
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
             if (t.name is "Dem2" or "Dem3") t.gameObject.SetActive(false);
+        Moc("LocNhayCua (mặt chồng)");
         Ma();   // [3/10 v3.1] con ma lấp ló + chế độ tức giận (LocHouseBuilder_Ma)
         Nhim();   // [5/10] em gái Nhím: model + thoại + cơ chế (LocHouseBuilder_Nhim)
         Di();     // [21/10] người dì (người họ hàng Đêm 1): model low-poly + đi ra cổng (LocHouseBuilder_Di)
@@ -110,12 +134,19 @@ public static partial class LocHouseBuilder
         GamePlay();   // [6/10] túi đồ, món nhặt/đọc, két khoá số, cửa hầm khoá (LocHouseBuilder_GamePlay)
         try { LocMiniGameBuilder.DungVaoScene(); }   // [21/10] mini game — lỗi ở đây không được chặn việc lưu scene
         catch (System.Exception e) { Debug.LogException(e); }
+        Moc("ma, Nhím, dì, tay, gameplay, mini game");
 
         System.IO.Directory.CreateDirectory("Assets/Scenes");
-        LuuLuoiRaFile();   // [1/11] lưới sao riêng (rà nháy, sửa 01/11…) ra file → scene dưới 100 MB (GitHub chặn file > 100 MB)
-        LuuBaCanh(scene);   // [6/11] tách 3 scene theo đêm
+        LuuLuoiRaFile();
+        Moc("lưu lưới ra file");   // [1/11] lưới sao riêng (rà nháy, sửa 01/11…) ra file → scene dưới 100 MB (GitHub chặn file > 100 MB)
+        LuuBaCanh(scene, chiDem);   // [6/11] tách 3 scene theo đêm
+        Moc(chiDem > 0 ? $"lưu scene Đêm {chiDem}" : "lưu 3 scene");
         WriteReport();
         AssetDatabase.Refresh();
+        Moc("báo cáo + refresh");
+        System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_ThoiGian.txt", tgLog.ToString());
+        Debug.Log("[LOC] Dựng nhà xong — " + dongHo.Elapsed.TotalSeconds.ToString("0") + " s (chi tiết BaoCao_ThoiGian.txt)");
+        dongHo = null;
     }
 
     // [30/9] mỗi hộp va chạm lan can (LanCan*/Collider) thử xuyên sâu với mọi collider khác ngoài cùng nhóm; ghi tên + độ sâu (cm) + hướng đẩy ra.
@@ -177,27 +208,37 @@ public static partial class LocHouseBuilder
     // [6/11] Tách nhà thành 3 scene, không gộp chung: dựng đủ một lần (rà soát cần thấy cả ba đêm), lưu tạm, rồi mỗi đêm mở lại bản tạm,
     // XOÁ HẲN nhóm Dem<khác> (chỉ giữ nhóm của đêm đó, bật lên), ghi LocMa.demBatDau + LocCotTruyen.demScene = d, lưu LOC_NhaLoc_Dem<d>.unity.
     // Scene gộp cũ LOC_NhaLoc.unity bị xoá (còn trong git). Build Settings = 3 scene, Đêm 1 đứng đầu (menu chính nằm trên cảnh cổng Đêm 1).
-    static void LuuBaCanh(UnityEngine.SceneManagement.Scene scene)
+    static void LuuBaCanh(UnityEngine.SceneManagement.Scene scene, int chiDem = 0)
     {
+        if (chiDem > 0)   // [13/11] một đêm: sửa thẳng trên scene đang dựng rồi lưu, không qua scene tạm
+        {
+            GiuMotDem(chiDem);
+            EditorSceneManager.SaveScene(scene, CanhDem(chiDem));
+            return;
+        }
         const string tam = "Assets/Scenes/_LOC_NhaLoc_Tam.unity";
         EditorSceneManager.SaveScene(scene, tam);
         for (int d = 1; d <= 3; d++)
         {
             var s = EditorSceneManager.OpenScene(tam, OpenSceneMode.Single);
-            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (t && t.name is "Dem1" or "Dem2" or "Dem3")
-                {
-                    if (t.name == "Dem" + d) t.gameObject.SetActive(true);
-                    else Object.DestroyImmediate(t.gameObject);
-                }
-            foreach (var m in Object.FindObjectsByType<LocMa>(FindObjectsInactive.Include, FindObjectsSortMode.None)) m.demBatDau = d;
-            foreach (var c in Object.FindObjectsByType<LocCotTruyen>(FindObjectsInactive.Include, FindObjectsSortMode.None)) c.demScene = d;
+            GiuMotDem(d);
             EditorSceneManager.SaveScene(s, CanhDem(d));
         }
         AssetDatabase.DeleteAsset(tam);
         AssetDatabase.DeleteAsset("Assets/Scenes/LOC_NhaLoc.unity");
         EditorBuildSettings.scenes = new[] { 1, 2, 3 }.Select(CanhDem).Append(LocBuild.CanhMo).Select(c => new EditorBuildSettingsScene(c, true)).ToArray();   // + cảnh mơ Đêm 2 (LocGiacMo nạp theo tên)
         EditorSceneManager.OpenScene(CanhDem(1));
+    }
+    static void GiuMotDem(int d)
+    {
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (t && t.name is "Dem1" or "Dem2" or "Dem3")
+            {
+                if (t.name == "Dem" + d) t.gameObject.SetActive(true);
+                else Object.DestroyImmediate(t.gameObject);
+            }
+        foreach (var m in Object.FindObjectsByType<LocMa>(FindObjectsInactive.Include, FindObjectsSortMode.None)) m.demBatDau = d;
+        foreach (var c in Object.FindObjectsByType<LocCotTruyen>(FindObjectsInactive.Include, FindObjectsSortMode.None)) c.demScene = d;
     }
 
     [MenuItem("LOC/Bật-tắt nhãn chữ placeholder")]
@@ -230,7 +271,7 @@ public static partial class LocHouseBuilder
         sun.shadows = LightShadows.Soft; sun.transform.rotation = Quaternion.Euler(55, -35, 0);
         LocKhuPho.Troi();   // HDRI đêm (CC0) + sương mù nhẹ
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = Hex("#1C2130");
+        RenderSettings.ambientLight = Hex("#211F22");   // [10/11] xám trung tính (cũ #1C2130 xanh đêm): không có GI nên trần xa đèn chỉ ăn màu môi trường → trần xanh đậm như trời
 
         Box("TuongRao_Phai", 7.8f, 8.0f, -0.15f, 2.2f, -5.3f, -0.2f, NhaBen);
         LocKhuPho.Build(root);   // đường, vỉa hè, dãy nhà ống bốn phía, cột điện (thay các khối hàng xóm cũ)
@@ -1793,7 +1834,8 @@ public static partial class LocHouseBuilder
         return p;
     }
 
-    static void L(string n, float x, float y, float z, string hex, float range, float intensity, bool shadow = false)
+    // [10/11] mặc định có bóng: đèn điểm không bóng chiếu xuyên tường/sàn sang phòng bên; LocHieuNang chỉ bật bóng cho đèn gần người chơi
+    static void L(string n, float x, float y, float z, string hex, float range, float intensity, bool shadow = true)
     {
         var g = new GameObject("Den_" + n);
         g.transform.SetParent(cur, false);

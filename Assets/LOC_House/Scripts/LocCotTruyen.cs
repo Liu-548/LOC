@@ -185,6 +185,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         bool trongHam = hamPhong.Contains(p), trongThang = hopThang.Contains(p);
         bool daXuong = LocTui.Co("d1_xuong_ham");
         if (!daXuong && trongHam && ctHam && ctHam.bat) StartCoroutine(XuongHam());
+        else if (!daXuong && trongHam && !LocTui.Co("d1_ham_toi")) { LocTui.Dat("d1_ham_toi"); LocTui.Noi("Tối om. Chẳng thấy gì.", "Phải bật đèn đã."); }   // [13/11] xuống hầm lúc tắt đèn: không tính là đã xem, nhắc bật đèn
         if (daXuong && !dangNoiHam && !trongHam && trongThang && !LocTui.Co("d1_mai_tinh")) { LocTui.Dat("d1_mai_tinh"); LocTui.Noi("Thôi. Mai tính."); }
         // [3/11] hết đêm không còn tự cắt: lên giường Khôi bấm [E] Đi ngủ (ViecConLai)
     }
@@ -200,7 +201,9 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
     }
 
     // giữ hương (v3.3): Đêm 1 sau khi xuống hầm + thăm em, Đêm 2 sau đoạn hoảng loạn — thắp nén mới là việc cuối của đêm
-    bool ChoGiuHuong(int d) => d == 1 ? LocTui.Co("d1_xuong_ham") && LocNhim.daTham[1] : d == 2 && LocNhim.daHoangLoan && LocNhim.daTham[2] && Dem2DuViec();
+    // [13/11] đã thăm em: cờ tĩnh của LocNhim HOẶC cờ trong túi (cờ túi theo người chơi qua nạp scene / điểm lưu, cờ tĩnh thì không)
+    static bool DaTham(int d) => LocNhim.daTham[d] || LocTui.Co("tham_" + d);
+    bool ChoGiuHuong(int d) => d == 1 ? LocTui.Co("d1_xuong_ham") && DaTham(1) : d == 2 && LocNhim.daHoangLoan && DaTham(2) && Dem2DuViec();
     public string GoiY(string id)
     {
         if (dangCanh) return "";
@@ -342,25 +345,27 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         }
     }
 
-    // ───── [3/11] đi ngủ = hết đêm. Còn việc thì Khôi tự nhủ việc đầu tiên còn thiếu (theo thứ tự trong đêm), không cho ngủ.
+    // ───── [3/11] đi ngủ = hết đêm. Còn việc thì Khôi tự nhủ một việc còn thiếu, không cho ngủ.
+    // [13/11] làm việc theo thứ tự nào cũng được: mỗi việc chỉ kiểm cờ "đã xong" của chính nó, không việc nào đòi việc khác phải làm TRƯỚC
+    //  (trừ thắp nén mới — việc chốt đêm — và gọi thầy cần số ở bìa sổ). Gợi ý đi theo thứ tự phụ thuộc thật, bỏ qua việc đã xong.
+    //  Cuộc gọi không lời (goi_2) chỉ là sự kiện dọa, không còn là điều kiện đi ngủ.
     string ViecConLai()
     {
         int d = LocMa.dem;
         if (d == 1)
         {
             if (!LocTui.Co("thap_huong")) return "Về tới nhà rồi. Thắp cho bố mẹ nén hương đã.";
-            if (!LocNhim.daTham[1]) return "Mình nên xem tình hình con bé sao trước nhỉ.";
-            if (!LocTui.Co("d1_xuong_ham")) return "Xem thử dưới hầm có cái gì đã.";
+            if (!DaTham(1)) return "Mình nên xem tình hình con bé sao trước nhỉ.";
+            if (!LocTui.Co("d1_xuong_ham")) return LocTui.Co("d1_ham_toi") ? "Dưới hầm tối quá. Bật đèn rồi xuống xem lại." : "Xem thử dưới hầm có cái gì đã.";
             if (!LocTui.Co("giu_huong_1")) return "Bác dặn giữ hương trên linh cữu. Thắp nén mới rồi hẵng ngủ.";
         }
         else if (d == 2)
         {
-            if (!LocNhim.daTham[2]) return "Mình nên xem tình hình con bé sao trước nhỉ.";
-            if (CoGoiThay && !LocTui.Co("goi_2")) return "Chưa ngủ được. Xuống phòng khách xem lại đã.";
-            if (CoGoiThay && !LocTui.Co("goi_thay")) return "Cái điện thoại lúc nãy... Chắc người ta còn gọi lại.";
+            if (!DaTham(2)) return "Mình nên xem tình hình con bé sao trước nhỉ.";
+            if (!LocNhim.daHoangLoan) return LocTui.Co("doc:so_cua_bo") ? "Cuốn sổ của bố... đọc cho hết đã." : "Bố hay ghi chép. Chắc phải có cuốn sổ nào đấy.";
+            if (CoGoiThay && !LocTui.Co("goi_thay")) return "Bìa sau sổ có số ông thầy. Gọi thử xem.";
             if (mgDanChen && vpKeo && vpChen3 && !LocTui.Co("dan_chen")) return "Ông ấy dặn dán hai cái chén dưới hầm. Làm cho xong đã.";
             if (vpChao && choDatChao && !LocTui.Co("cung_chao")) return "Bát cháo còn chưa bưng xuống hầm.";
-            if (!LocNhim.daHoangLoan) return LocTui.Co("doc:so_cua_bo") ? "Cuốn sổ của bố... đọc cho hết đã." : "Bố hay ghi chép. Chắc phải có cuốn sổ nào đấy.";
             if (!LocTui.Co("giu_huong_2")) return "Hương trên linh cữu sắp tàn. Thắp nén mới rồi hẵng ngủ.";
         }
         return null;
@@ -371,7 +376,8 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
     IEnumerator HetDem()
     {
         dangCanh = true;
-        while (dangNoiHam || (LocTui.Co("thap_huong") && !LocTui.Co("ho_hang_ve"))) yield return null;   // không cắt ngang thoại Đêm 1
+        for (float t = 0; (dangNoiHam || (LocTui.Co("thap_huong") && !LocTui.Co("ho_hang_ve"))) && t < 30f; t += Time.deltaTime) yield return null;   // không cắt ngang thoại Đêm 1 · [13/11] tối đa 30 s, không treo cả đêm
+        dangNoiHam = false;
         if (LocFirstPerson.den < 0.99f) yield return new WaitForSeconds(1.2f);   // kịp thấy đèn hầm tắt sau lưng (từ giấc mơ về thì màn đã đen)
         bool daNuaTinh = false;
         if (LocMa.dem == 2 && LocNhim.I && !LocBanNgay.chup && !LocTui.Co("nua_tinh_2"))   // [02/11] đã nửa tỉnh (đi ngủ → mơ) thì thôi · [27/10] cảnh nửa tỉnh cuối Đêm 2 (đã có sẵn, nay nối vào): đi ngang cửa phòng em đang hé
@@ -416,7 +422,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
     void Dem2()
     {
         Dem2V34();
-        if (LocNhim.daTham[2] && !LocTui.Co("goi_2") && KC(dienThoai) < 6f) { LocTui.Dat("goi_2"); StartCoroutine(Reo(8, true)); }
+        if (DaTham(2) && !LocTui.Co("goi_2") && !LocTui.Co("goi_thay") && !LocNhim.daHoangLoan && KC(dienThoai) < 6f) { LocTui.Dat("goi_2"); StartCoroutine(Reo(8, true)); }
         if (LocTui.Co("so_bo_het") && !LocNhim.daHoangLoan && !LocTui.Mo && !LocNhim.dangCanh && !LocFirstPerson.khoa && LocNhim.I)
         { LocNhim.I.CanhHoangLoan(); if (LocMa.I) LocMa.I.LoSom(); }
         // [02/11] giữ hương → nửa tỉnh → "Ngủ thôi." → [E] Đi ngủ ở giường Khôi → giấc mơ → hết đêm (LocCotTruyen_GiacMo.cs)

@@ -10,6 +10,7 @@ public static partial class LocHouseBuilder
     static void DoVatV35()
     {
         DenGanTuong();
+        DenHaKhoiTran();
         // ── phòng Nhím: tủ đầu giường đã có cốc + vỉ thuốc gộp trong lưới (thô, cốc không có nước) → bỏ hai phần đó, đặt model thật đúng chỗ cũ
         var ban = Tim("BanCanhGiuong_Thuoc");
         var mf = ban ? ban.GetComponentInChildren<MeshFilter>() : null;
@@ -143,6 +144,23 @@ public static partial class LocHouseBuilder
             sp.type = LightType.Spot; sp.spotAngle = 170f; sp.innerSpotAngle = 100f;
             sp.transform.rotation = Quaternion.LookRotation(new Vector3(0, -0.82f, -0.57f));
         }
+    }
+
+    // [10/11] nguồn sáng treo sát trần (10–20 cm) chiếu gần song song mặt trần → trần chỉ ăn màu môi trường xanh đêm, còn sát đèn thì một quầng chói (bếp).
+    //  Hạ nguồn sáng xuống cách trần 0,5 m (thân đèn vẫn ở trần) để trần sáng loang ra như có ánh hắt. Bỏ qua đèn đã đặt riêng (bóng dây tóc, đèn gắn tường, sân phơi).
+    static void DenHaKhoiTran()
+    {
+        Physics.SyncTransforms();
+        var boQua = new[] { "Den_SanPhoi", "Den_ChieuNghi_T1", "Den_ChieuNghi_T2", "Den_GiengTroi" };
+        int n = 0;
+        foreach (var l in root.GetComponentsInChildren<Light>(true))
+        {
+            if (l.type != LightType.Point || !l.name.StartsWith("Den_") || l.name.EndsWith("_Ham") || boQua.Contains(l.name)) continue;   // đèn hầm: LocCongTac tự sinh bóng tại chỗ nguồn sáng
+            var p = l.transform.position;
+            if (!Physics.Raycast(p, Vector3.up, out var tran, 0.45f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            l.transform.position = new Vector3(p.x, tran.point.y - 0.5f, p.z); n++;
+        }
+        Debug.Log($"[LOC] hạ {n} nguồn sáng sát trần xuống 0,5 m dưới trần");
     }
 
     static string PathOf(Transform t)

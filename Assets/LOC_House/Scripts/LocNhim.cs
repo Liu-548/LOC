@@ -144,6 +144,7 @@ public class LocNhim : MonoBehaviour
         if (!dangCanh && !dangThoai)
         {
             int d = Mathf.Clamp(LocMa.dem, 1, 3);
+            if (vao && LocTui.Co("tham_" + d)) daTham[d] = true;   // [13/11] scene nạp lại: cờ túi còn, cờ tĩnh mất
             if (vao && !daTham[d] && !(d == 3 && LocMa.huDaHe) && DangNhinEm(3.4f, 40f)) coTham = StartCoroutine(Tham(d));
             else if (vao && !trongPhong && daTham[d] && !daQuayLai[d]) coQuay = StartCoroutine(QuayLai(d));
             // ngủ: trở mình, ho (Đêm 2–3)
@@ -297,7 +298,7 @@ public class LocNhim : MonoBehaviour
             yield return Noi("KHÔI", "Ừ.", 1f, 1f);
             Ngu(2.5f);
         }
-        daTham[d] = true; dangThoai = false;
+        daTham[d] = true; LocTui.Dat("tham_" + d); dangThoai = false;   // [13/11] cờ túi: giữ qua nạp scene / điểm lưu
     }
 
     IEnumerator QuayLai(int d)
