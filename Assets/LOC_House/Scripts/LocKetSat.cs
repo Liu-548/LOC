@@ -15,8 +15,10 @@ public class LocKetSat : LocTuongTac
     public override void Bam()
     {
         if (!canh || !canh.khoa) return;
-        if (!daNoi) { daNoi = true; LocTui.Noi("Khóa số.", "Mã gì đây."); }
-        LocTui.Dat("thu_ket");   // [8/10] mở gợi ý H mã két
+        LocTui.Dat("thu_ket");
+        // [14/11] lần đầu chưa đọc giấy của mẹ: chỉ nghĩ, chưa mở bàn phím → hướng sang đồ của mẹ (câu đố 4 số — LocCotTruyen_ManhMa.cs)
+        if (LocCotTruyen.GiayKet && !LocTui.Co("doc:giay_ket") && !daNoi) { daNoi = true; LocTui.Noi("Khóa số.", "Bố hay quên mã lắm.", "Mẹ thế nào cũng ghi lại ở đâu đó."); return; }
+        if (!daNoi) { daNoi = true; LocTui.Noi("Khóa số.", "Mã gì đây."); }   // [8/10] mở gợi ý H mã két
         nhap = ""; dangNhap = true; LocFirstPerson.khoa = true; LocMa.tamDung = true;
     }
 

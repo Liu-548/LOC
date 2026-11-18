@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 //  · Luật đèn hầm (B3.8b): đèn hầm đang bật mà người chơi ra khỏi hầm + hộp thang → tắt ngay, không nháy, không tiếng.
 //  · Đêm 1: lời mở đầu → thắp hương (E, nhìn ảnh) → thoại người họ hàng → [Nhím, két, sổ — đã có] → xuống hầm có đèn (độc thoại)
 //    → đi lên ("Thôi. Mai tính.") → thắp nén mới → [3/11] lên giường Khôi bấm "Đi ngủ" → cắt đen → Đêm 2 (còn việc thì độc thoại gợi ý).
-//  · H: gợi ý C1.4 — bấm (chưa chốt bấm hay giữ, TL-05), mỗi lần lùi một bậc. Hiện có gợi ý 1 (mã két).
+//  · Gợi ý: [14/11] không còn phím H — Khôi tự nói ra khi người chơi mắc lâu (LocCotTruyen_GoiY.cs).
 //  · Cờ cốt truyện lưu trong LocTui → chết thì "chơi lại đầu đêm" tự trả về đúng lúc đầu đêm.
 [DefaultExecutionOrder(20)]
 public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn thiếu (cuộc gọi thầy, dán chén, kiện hàng, nghi lễ, chỗ rẽ, các kết) ở LocCotTruyen_V34.cs
@@ -61,6 +61,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         LocNhim.SauEvil = () => StartCoroutine(KetThuc("Anh không đếm lại bao giờ."));
         foreach (var n in tenCong) { var d = GameObject.Find(n)?.GetComponent<LocDoor>(); if (d) cong.Add(d); }
         KhoiTaoV34();
+        KhoiTaoManhMa();   // [14/11] câu đố mã két 4 mảnh (LocCotTruyen_ManhMa.cs)
         KhoiTaoGiacMo();
         ApDem(LocMa.dem);
         if (sauBanNgay) { sauBanNgay = false; StartCoroutine(VaoSauBanNgay()); } else DauDem();
@@ -91,7 +92,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         if (dangKet && !thaKhoaKet) { LocFirstPerson.khoa = true; LocMa.tamDung = true; }   // [02/11] trừ đoạn Evil cho đi tới chân cầu thang   // [27/10] phần kết: cảnh khác (LocNhim) có nhả khoá cũng giữ lại
         if (dangCanh) return;
         var k = Keyboard.current;
-        if (k != null && k.hKey.wasPressedThisFrame && !LocFirstPerson.khoa && !LocTui.Mo) GoiYH();
+        GoiYChuDong();   // [14/11] gợi ý tự động bằng lời Khôi (bỏ phím H) + mốc giờ thứ 11 (LocCotTruyen_GoiY.cs)
 #if UNITY_EDITOR
         if (k != null && k.digit9Key.wasPressedThisFrame && LocMa.dem < 3 && !LocFirstPerson.khoa && !LocMenu.DangChe) StartCoroutine(HetDemThu());   // [22/10] thử: phím 9 = hết đêm ngay (xem cảnh ban ngày)
 #endif
@@ -176,6 +177,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
     // ───── Đêm 1
     void Dem1()
     {
+        Dem1ManhMa();
         var p = fp.transform.position;
         if (LocTui.Co("d1_mo_dau") && !LocTui.Co("d1_liem") && KC(banThoVong) < 4.5f) { LocTui.Dat("d1_liem"); LocTui.Noi("Về tới nơi thì liệm rồi.", "Không kịp nhìn mặt."); }
         if (LocTui.Co("chia_ham") || LocTui.CoMon("chia_ham"))
@@ -404,19 +406,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         yield return SangLai();
     }
 
-    // ───── gợi ý H (C1.4): Khôi tự nhủ, bấm lại thì lùi một bậc, không bao giờ nói đáp án
-    void GoiYH()
-    {
-        string id = null; string[] bac = null;
-        if (LocMa.dem == 1 && LocTui.Co("thu_ket") && !LocTui.Co("ket_mo"))
-        { id = "ma_ket"; bac = new[] { "Bố mẹ chắc gì nhớ được mã. Phải ghi ở đâu đó.", "Giấy tờ nhà mình toàn để bên phòng làm việc của bố.", "...Sao lại có dòng ứng tiền cho anh Phong." }; }
-        if (id == null) GoiYGiacMo(ref id, ref bac);
-        if (id == null) GoiYHV34(ref id, ref bac);
-        if (id == null) return;
-        bacGoiY.TryGetValue(id, out int i);
-        LocTui.Noi(bac[Mathf.Min(i, bac.Length - 1)]);
-        bacGoiY[id] = i + 1;
-    }
+    // ───── gợi ý H (C1.4): [14/11] chuyển sang bảng dữ liệu — LocCotTruyen_GoiY.cs
 
     // ───── Đêm 2: cuộc gọi không lời → đọc sổ → hoảng loạn → giữ hương → hết đêm
     void Dem2()
