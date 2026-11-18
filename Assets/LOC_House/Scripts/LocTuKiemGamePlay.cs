@@ -233,6 +233,15 @@ public class LocTuKiemGamePlay : MonoBehaviour
         yield return new WaitForSeconds(0.3f); yield return Chup("01_so_thu_chi");
         LocTui.I.DatChe(0); yield return null;   // đóng
 
+        // [19/11] luật mới (14/11): chưa đọc tờ giấy của mẹ thì lần bấm đầu chỉ nghĩ, chưa mở bàn phím
+        var giayMe = LocCotTruyen.GiayKet;
+        if (giayMe)
+        {
+            ks.canh.Bam(); yield return null; Kt(!LocFirstPerson.khoa, "chưa đọc giấy của mẹ: bấm két lần đầu chỉ nghĩ, chưa mở bàn phím");
+            giayMe.Bam(); yield return null; Kt(LocTui.Co("doc:giay_ket"), "đọc tờ giấy của mẹ (bàn trang điểm) → bật cờ đã đọc");
+            LocTui.I.DatChe(0); yield return null;
+        }
+        else Kt(false, "có tờ giấy của mẹ (câu đố mã két 4 mảnh)");
         ks.canh.Bam(); yield return null; Kt(LocFirstPerson.khoa, "bấm E vào cánh két → mở bàn phím, khoá điều khiển");
         ks.GoMa("1234"); yield return null; yield return Chup("02_ket_sai"); Kt(ks.canh.khoa, "mã sai 1234 → vẫn khoá");
         yield return new WaitForSeconds(1.0f);

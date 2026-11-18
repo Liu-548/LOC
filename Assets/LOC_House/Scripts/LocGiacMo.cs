@@ -50,6 +50,18 @@ public class LocGiacMo : MonoBehaviour
     public static Scene canhNha;                 // cảnh nhà lúc đang mơ (LocMenu.NapLai: chơi lại / về menu giữa giấc mơ phải nạp cảnh nhà, không phải cảnh mơ)
     Scene canhMo; bool coCanhRieng;
     public static bool CoMatDangHien(Transform goc) { if (!goc) return false; foreach (var r in goc.GetComponentsInChildren<Renderer>()) if (r.enabled && LaMat(r.name)) return true; return false; }
+    // [19/11] tự kiểm: mắt ma lộ NGOÀI hai cảnh cận mặt cố ý (quay lại nhìn: Ma_GiacMo_Mat · bị bắt: Ma_GiacMo_Vo — 13/11)
+    public static bool CoMatNgoaiCanCanh(Transform goc)
+    {
+        if (!goc) return false;
+        foreach (var r in goc.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled || !LaMat(r.name)) continue;
+            bool canCanh = false; for (var t = r.transform; t; t = t.parent) if (t.name.StartsWith("Ma_GiacMo_Mat") || t.name.StartsWith("Ma_GiacMo_Vo")) { canCanh = true; break; }
+            if (!canCanh) return true;
+        }
+        return false;
+    }
 
     const float BUOC = 0.2f, H = 2.4f, CAO = 2.6f, R_GOC = 1.8f, S_BAT_DAU = 15f;
     static readonly Vector3 GOC = new(400f, -60f, 0f);

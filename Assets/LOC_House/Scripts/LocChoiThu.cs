@@ -120,6 +120,17 @@ public class LocChoiThu : MonoBehaviour
         if (stc) { var ph = stc.transform.position; Toi(ph + new Vector3(-0.9f, 0, 0), ph); yield return Cho(0.4f); G("sổ thu chi: " + stc.GoiY); stc.Bam(); yield return Cho(0.5f);
             for (int i = 0; i < stc.trang.Length; i++) { Dat(typeof(LocTui), LocTui.I, "trangI", i); yield return Cho(0.4f); yield return Chup("so_thu_chi_tr" + i); }
             LocTui.I.DatChe(0); }
+        // [19/11] câu đố mã két 4 mảnh (nhánh 14/11): tờ giấy của mẹ + 3 mảnh nhặt được, số 1 lấy từ sổ thu chi
+        var gk = LocCotTruyen.GiayKet;
+        if (gk) { G("giấy của mẹ: " + gk.GoiY + " @ " + gk.transform.position.ToString("F2")); gk.Bam(); yield return Cho(1.5f); LocTui.I.DatChe(0); } else Loi("không có tờ giấy của mẹ (BanTrangDiem_Bo)");
+        G($"sau sổ thu chi + giấy mẹ: thay_so_1={LocTui.Co("thay_so_1")} · giay_ket_tui={LocTui.CoMon("giay_ket_tui")}");
+        foreach (var id in new[] { "manh_ma_2", "manh_ma_3", "manh_ma_4" })
+        {
+            var m = V(id);
+            if (!m) { Loi("không có " + id); continue; }
+            G($"{id} ({m.transform.parent?.name}) @ {m.transform.position:F2}"); m.Bam(); yield return Cho(1.5f); LocTui.I.DatChe(0);
+        }
+        yield return ChoDen(() => LocCotTruyen.SoManh() >= 4, 3, "đủ 4 mảnh mã két (số 1 vào túi khi gấp sổ thu chi)"); G($"số mảnh mã két: {LocCotTruyen.SoManh()}/4");
         Toi(new Vector3(ket.x + 0.5f, ket.y - 0.35f, ket.z + 1.1f), ket); yield return Cho(0.3f);
         ks.Bam(); yield return Cho(0.5f); ks.GoMa("1980"); yield return Cho(1.5f);
         G("két mở: " + LocTui.Co("ket_mo")); yield return Chup("ket_mo");

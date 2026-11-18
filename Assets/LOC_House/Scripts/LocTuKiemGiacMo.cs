@@ -83,7 +83,9 @@ public class LocTuKiemGiacMo : MonoBehaviour
         a = Time.time; while ((LocMa.dem != 2 || LocFirstPerson.khoa || LocFirstPerson.den > 0.01f) && Time.time - a < 15f) yield return null;
         yield return new WaitForSeconds(1f);
         Kt(LocMa.dem == 2, "đang ở Đêm 2");
-        Kt(ct.ChoNgu && ct.ChoNgu.GoiY == "", "chưa nửa tỉnh: giường chưa cho ngủ");
+        // [19/11] từ 3/11 giường luôn có "[E] Đi ngủ"; chưa xong việc thì bấm chỉ có độc thoại gợi ý, không vào mơ
+        if (ct.ChoNgu) { ct.ChoNgu.Bam(); yield return new WaitForSeconds(1.5f); }
+        Kt(ct.ChoNgu && !LocGiacMo.dangMo && LocMa.dem == 2, "chưa nửa tỉnh: bấm Đi ngủ không vào mơ, vẫn ở Đêm 2");
         LocTui.Dat("giu_huong_2"); LocTui.Dat("nua_tinh_2");
         yield return null;
         Kt(ct.ChoNgu && ct.ChoNgu.GoiY == "[E] Đi ngủ", $"sau nửa tỉnh: giường có \"[E] Đi ngủ\" ({(ct.ChoNgu ? ct.ChoNgu.GoiY : "không có chỗ ngủ")})");
@@ -175,14 +177,14 @@ public class LocTuKiemGiacMo : MonoBehaviour
         bool lo = false, chupCB = false, chupNem = false; float tChup = Time.time;
         while (LocGiacMo.dangMo && Time.time - a < 170f)
         {
-            if (goc && LocGiacMo.CoMatDangHien(goc.transform)) lo = true;
+            if (goc && LocGiacMo.CoMatNgoaiCanCanh(goc.transform)) lo = true;   // [19/11] cảnh cận mặt (13/11) cố ý cho thấy mắt
             var k = LocGiacMo.cuoi;
             if (!chupCB && k && k.daCanhBao) { chupCB = true; yield return Chup(ten + "_chay_di"); }
             if (!chupNem && k && k.soNem > 0 && Time.time - tChup > 1f) { chupNem = true; yield return new WaitForSeconds(0.9f); yield return Chup(ten + "_dau_cham_than"); }
             if (Time.time - tChup > 20f) { tChup = Time.time; yield return Chup($"{ten}_chay_{Time.time - a:000}"); }
             yield return null;
         }
-        Kt(!lo, ten + ": ma không lộ mắt");
+        Kt(!lo, ten + ": ma không lộ mắt (ngoài cảnh cận mặt quay lại / bị bắt)");
         Kt(!LocGiacMo.dangMo, ten + ": mơ kết thúc");
         KiemTraLai(ten);
         var kq = LocGiacMo.cuoi;
