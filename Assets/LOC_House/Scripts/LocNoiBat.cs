@@ -53,6 +53,8 @@ public class LocNoiBat : MonoBehaviour
         foreach (var k in FindObjectsByType<LocKetSat>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Gan(k.gameObject, 3f, 0.7f, 0.9f);
         foreach (var t in FindObjectsByType<LocTuongTac>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (t && t.name.StartsWith("TD_")) foreach (var n in MG) if (t.name.Contains(n)) { Gan(t.gameObject, 3.5f, 1.0f, 1.2f); break; }
+        foreach (var v in FindObjectsByType<LocVatTam>(FindObjectsInactive.Include, FindObjectsSortMode.None))   // gói hàng Đêm 3 treo trên cổng
+            if (v && v.name == "VT_GoiHang") Gan(v.gameObject, 4f, 1.0f, 1.3f);
         foreach (var c in FindObjectsByType<LocCongTac>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Gan(c.gameObject, 3f, 0.55f, 0.7f);
     }
     static void Gan(GameObject g, float tam, float range, float doSang)
