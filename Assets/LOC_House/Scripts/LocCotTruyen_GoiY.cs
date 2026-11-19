@@ -16,7 +16,6 @@ public partial class LocCotTruyen
     public float[] giayMac = { 5f, 45f, 100f };              // giây (chỉ tính lúc tự do đi lại) kể từ khi việc mở → nói bậc 1 / 2 / 3
     public float giayNhacLai = 90f;                          // sau bậc 3: bao lâu nhắc lại một lần
     public int soNhacLai = 3;
-    public bool hienMucTieu = true;                          // góc trên trái: dòng mờ ghi câu Khôi vừa tự nhủ cho việc đang làm
 
     class MucGoiY
     {
@@ -45,63 +44,12 @@ public partial class LocCotTruyen
     bool CuaHamMo => LocTui.Co("d1_xuong_ham") || (cuaHamD && (!cuaHamD.khoa || cuaHamD.DangMo));
     bool DuDoMam => canMam.Count == 0 || !canMam.Exists(x => !LocTui.CoMon(x));
 
-    // [14/11 chơi thử] BẢNG NHIỆM VỤ: Khôi nói xong câu đầu → hiện nhiệm vụ rõ ràng ở góc trên trái (không đánh đố)
-    static readonly Dictionary<string, string> NV = new()
-    {
-        // Đêm 1
-        { "d1_thap_huong",  "Thắp hương cho bố mẹ ở bàn thờ phòng khách" },
-        { "d1_tham_nhim",   "Lên tầng 2, lại gần giường xem tình trạng của Nhím" },
-        { "d1_kham_pha",    "Có tiếng đập cửa sắt dưới nhà — xuống tầng 1 tìm xem phát ra từ đâu" },
-        { "d1_cua_ham",     "Cửa sắt ở giếng trời bị khoá. Chìa có lẽ bố cất trong két sắt phòng bố mẹ" },
-        { "tim_giay_me",    "Két sắt bị khoá. Bố hay quên mã — mẹ chắc có ghi lại. Tìm trong đồ của mẹ" },
-        { "tim_manh",       "Mã két là năm anh Phong ra đời. Tìm 4 con số mẹ giấu ({n}/4)" },
-        // [19/11] bốn số làm theo thứ tự nào cũng được — gợi ý đi lần lượt 1 → 4
-        { "so_1",           "Số thứ nhất: kẹp trong sổ thu chi 2002 — tủ hồ sơ phòng làm việc ({n}/4)" },
-        { "so_2",           "Số thứ hai: hộc bàn học phòng Khôi ({n}/4)" },
-        { "so_3",           "Số thứ ba: dưới khay trà bàn nước phòng khách ({n}/4)" },
-        { "so_4",           "Số cuối: đầu giường Nhím, dưới vỉ thuốc ({n}/4)" },
-        { "ghep_ma",        "Nhập mã vào két sắt: ghép 4 số theo thứ tự" },
-        { "d1_tim_cua",     "Chùm chìa này mở cửa nào? Tìm chỗ có khoá treo" },
-        { "d1_lay_chia",    "Lấy đồ trong két sắt" },
-        { "d1_mo_cua_ham",  "Thử chùm chìa vào cửa sắt ở giếng trời" },
-        { "d1_bat_den",     "Tìm công tắc đèn ở đầu cầu thang hầm" },
-        { "d1_xuong_ham",   "Xuống hầm" },
-        { "d1_giu_huong",   "Thắp nén hương mới ở bàn thờ — đừng để hương tắt" },
-        { "d1_di_ngu",      "Về phòng mình đi ngủ" },
-        // Đêm 2
-        { "d2_tham_nhim",   "Lên tầng 2, lại gần giường xem Nhím thế nào" },
-        { "d2_goi_khong_loi", "Nghe điện thoại bàn ở phòng khách" },
-        { "d2_doc_so",      "Đọc hết cuốn sổ của bố (lấy trong két)" },
-        { "goi_thay",       "Gọi cho ông thầy — số ghi ở bìa sau cuốn sổ" },
-        { "lay_keo",        "Lấy lọ keo trong quầy cửa hàng" },
-        { "lay_chen_3",     "Lấy cái chén thứ ba trên phòng thờ tầng 3" },
-        { "dan_chen",       "Ông thầy dặn: dán lại hai cái chén vỡ dưới hầm" },
-        { "lay_chao",       "Lấy bát cháo trên bàn ăn dưới bếp" },
-        { "cung_chao",      "Ông thầy dặn: cúng một bát cháo dưới hầm" },
-        { "d2_giu_huong",   "Giữ hương ở bàn thờ không tắt" },
-        { "di_ngu",         "Về phòng mình đi ngủ" },
-        // Đêm 3
-        { "mo_kien",        "Có gói đồ lạ ai để ở cửa chính — mở ra xem" },
-        { "loi_nhan",       "Ai gửi gói đồ này? Mẹ có biết chuyện gì không — xem lại đồ của mẹ" },
-        { "d3_bat_den",     "Bật đèn hầm ở đầu cầu thang" },
-        { "he_hu",          "Xuống hầm xem cái hũ dưới gầm bàn thờ" },
-        { "do_mam",         "Gom đủ đồ cúng cho mâm dưới hầm" },
-        { "lay_bat_gao",    "Lấy bát gạo (chỗ linh cữu)" },
-        { "lay_bat_muoi",   "Lấy bát muối (chỗ linh cữu)" },
-        { "lay_bo_mia",     "Lấy bó mía dưới bếp" },
-        { "bay_mam",        "Bày mâm cúng dưới hầm theo lời thầy" },
-        { "nl_doc_van",     "Đọc bài khấn trước bàn thờ dưới hầm" },
-        { "giu_nhang",      "Thắp nhang và giữ cho nhang cháy hết" },
-        { "chon_hu",        "Quyết định số phận cái hũ: niêm lại, hay xé niêm?" },
-    };
-    float tNVMoi; string nvTruoc, gNVChu, gNghiChu; GUIContent gNV, gNghi;
 
     void Muc(string id, int dem, int thuTu, System.Func<bool> mo, System.Func<bool> xong, params string[] bac)
         => bangGoiY.Add(new MucGoiY { id = id, dem = dem, thuTu = thuTu, mo = mo, xong = xong, bac = bac });
     // [19/11] việc tuỳ chọn (mini game dọn dẹp…): chỉ gợi ý khi hết việc bắt buộc đang mở
     void MucTuy(string id, int dem, int thuTu, System.Func<bool> mo, System.Func<bool> xong, params string[] bac)
         => bangGoiY.Add(new MucGoiY { id = id, dem = dem, thuTu = thuTu, mo = mo, xong = xong, bac = bac, batBuoc = false });
-    readonly Dictionary<string, string> nvThem = new();   // dòng nhiệm vụ của mục dựng lúc chạy (mini game)
     public IEnumerable<(string id, int dem, int thuTu, bool batBuoc)> DanhSachViec()   // tự kiểm / walkthrough đọc
     { if (bangGoiY == null) DungBangGoiY(); foreach (var m in bangGoiY) yield return (m.id, m.dem, m.thuTu, m.batBuoc); }
     public string MucGoiYDangMo() { var m = MucDangMo(); return m != null ? m.id : null; }
@@ -227,7 +175,6 @@ public partial class LocCotTruyen
                 int dd = d;
                 MucTuy(t.id + "_d" + d, d, 900 + iMG, () => tt && tt.HienDuoc && LocMa.dem == dd, () => !tt || tt.xong,
                     "Nhà cửa bừa quá. Làm chút việc cho khuây.", "Còn " + ten + ".", ten + " — " + cho + ".");
-                nvThem[t.id + "_d" + d] = "(Tuỳ chọn) " + ten + " — " + cho;
             }
         }
     }
@@ -254,17 +201,14 @@ public partial class LocCotTruyen
     //    đặt lại mỗi khi việc đứng đầu đổi → làm xong một việc là khỏi bị nhắc việc cũ.
     //  · giayMac[0] sau khi việc mở → bậc 1 (nêu việc) · giayMac[1] → bậc 2 (thu hẹp) · giayMac[2] → bậc 3 (gần như chỉ chỗ).
     //    Sau bậc 3: cứ giayNhacLai nhắc lại bậc 3 (hoặc việc song song cùng chặng), tối đa soNhacLai lần.
-    //  · Câu vừa nói được giữ mờ ở góc trên trái (hienMucTieu) cho người lỡ không đọc kịp phụ đề.
     //  · Không chen ngang khi Khôi đang nói câu khác; chờ câu kia xong.
     float tMac; int lapLai;
-    string mucTieuId, mucTieuChu;
     bool daNhacMatDien;
 
     void NoiGoiY(MucGoiY m, int i)
     {
         i = Mathf.Clamp(i, 0, m.bac.Length - 1);
         LocTui.Noi(m.bac[i]);
-        mucTieuId = m.id; mucTieuChu = m.bac[i];
         bacGoiY[m.id] = Mathf.Max(bacGoiY.TryGetValue(m.id, out int c) ? c : 0, i + 1);
     }
 
@@ -288,7 +232,7 @@ public partial class LocCotTruyen
         tMac += Time.deltaTime;
         if (Time.frameCount % 15 != 0) return;
         var m = MucDangMo(); var id = m != null ? m.id : null;
-        if (id != mucDau) { mucDau = id; tMac = 0f; lapLai = 0; mucTieuChu = null; return; }   // việc đổi → xoá dòng mục tiêu cũ
+        if (id != mucDau) { mucDau = id; tMac = 0f; lapLai = 0; return; }
         if (m == null || LocTui.DangNoi) return;
 
         bacGoiY.TryGetValue(id, out int daNoi);   // số bậc đã nói cho việc này
@@ -310,48 +254,12 @@ public partial class LocCotTruyen
         else NoiGoiY(m, m.bac.Length - 1);
     }
 
-    // BẢNG NHIỆM VỤ góc trên trái: tiêu đề · nhiệm vụ (chữ thẳng, rõ) · câu Khôi vừa tự nhủ (nghiêng, mờ)
-    void OnGUI()
-    {
-        VeNutH();
-        if (!hienMucTieu || string.IsNullOrEmpty(mucTieuChu) || mucDau == null) return;
-        if (LocFirstPerson.khoa || LocTui.Mo || LocMenu.DangChe || dangCanh || dangKet || LocNhim.dangCanh) return;
-        if (LocMa.dem == 3 && LocMa.MatDien) return;
-        if (!NV.TryGetValue(mucTieuId ?? "", out string nv)) nvThem.TryGetValue(mucTieuId ?? "", out nv);
-        if (nv != null && nv.Contains("{n}")) nv = nv.Replace("{n}", SoManh().ToString());
-        // trong phòng em: đang chờ thay khăn → nói rõ bước tiếp theo
-        if ((mucTieuId == "d1_tham_nhim" || mucTieuId == "d2_tham_nhim") && LocNhim.I && LocNhim.I.ChoThay) nv = "Thay khăn cho Nhím — tới chậu nước cạnh giường";
-        // thăm em xong mà chưa nghe tiếng đập → chưa có gì để tìm
-        if (mucTieuId == "d1_kham_pha" && !LocTui.Co("go_ham")) nv = null;
-        if (nv != nvTruoc) { nvTruoc = nv; tNVMoi = Time.unscaledTime; }
-        float moi = Mathf.Clamp01((Time.unscaledTime - tNVMoi) / 0.5f);            // hiện dần 0,5 s
-        float nhay = Mathf.Clamp01(1f - (Time.unscaledTime - tNVMoi) / 3f);        // 3 s đầu: viền sáng "nhiệm vụ mới"
-
-        float k = Screen.height / 1080f, w = Mathf.Min(560 * k, Screen.width * 0.42f), x = 30 * k, y = 28 * k, pad = 14 * k;
-        var fT = LocMenu.FontChu(2); var fN = LocMenu.FontChu(0); var fI = LocMenu.FontChu(1);
-        var sNV = LocKieuChu.Lay("nv.chu", fN, Mathf.RoundToInt(23 * k), FontStyle.Normal, TextAnchor.UpperLeft, new Color(0.95f, 0.93f, 0.88f)); sNV.wordWrap = true;
-        var sNghi = LocKieuChu.Lay("nv.nghi", fI, Mathf.RoundToInt(18 * k), fI ? FontStyle.Normal : FontStyle.Italic, TextAnchor.UpperLeft, new Color(0.75f, 0.73f, 0.68f)); sNghi.wordWrap = true;
-
-        if (gNVChu != nv || gNghiChu != mucTieuChu)   // chỉ dựng lại khi chữ đổi (tránh rác bộ nhớ mỗi khung OnGUI)
-        {
-            gNVChu = nv; gNghiChu = mucTieuChu;
-            gNV = new GUIContent(string.IsNullOrEmpty(nv) ? mucTieuChu : nv);
-            gNghi = new GUIContent(string.IsNullOrEmpty(nv) ? "" : "Khôi nghĩ: “" + mucTieuChu + "”");   // ghi rõ ai nghĩ — khỏi tưởng nhân vật đứng trước mặt nói
-        }
-        float hT = 0f, hN = sNV.CalcHeight(gNV, w - 2 * pad), hG = gNghi.text.Length > 0 ? sNghi.CalcHeight(gNghi, w - 2 * pad) + 6 * k : 0;
-        var hop = new Rect(x, y, w, pad + hT + hN + hG + pad);
-
-        GUI.color = new Color(0, 0, 0, 0.55f * moi); GUI.DrawTexture(hop, Texture2D.whiteTexture);
-        GUI.color = new Color(0.86f, 0.70f, 0.42f, (0.5f + 0.5f * nhay) * moi); GUI.DrawTexture(new Rect(x, y, 3 * k, hop.height), Texture2D.whiteTexture);   // vạch vàng bên trái
-        GUI.color = new Color(1, 1, 1, moi);
-        GUI.Label(new Rect(x + pad, y + pad * 0.8f + hT, w - 2 * pad, hN), gNV, sNV);
-        if (hG > 0) GUI.Label(new Rect(x + pad, y + pad * 0.8f + hT + hN + 6 * k, w - 2 * pad, hG), gNghi, sNghi);
-        GUI.color = Color.white;
-    }
+    // [19/11] bỏ bảng nhiệm vụ góc trên trái — chỉ còn lời Khôi tự nói + nút [H] Gợi ý
+    void OnGUI() => VeNutH();
 
     // ═════ [19/11] NÚT [H] GỢI Ý — hiện khi 60 s (chỉ tính lúc tự do đi lại) không xong được việc nào trong bảng / mini game nào.
     //  Bấm H → Khôi nói câu gợi ý bậc tiếp theo của việc đang mở có ưu tiên cao nhất (việc làm tự do vẫn có thứ tự ưu tiên trong bảng).
-    //  Bấm xong thì nút ẩn, đếm lại 60 s. Lời Khôi tự nói (GoiYChuDong) và bảng nhiệm vụ vẫn giữ như cũ.
+    //  Bấm xong thì nút ẩn, đếm lại 60 s. Lời Khôi tự nói (GoiYChuDong) vẫn giữ như cũ.
     [Header("Nút [H] gợi ý")]
     public float giayHienNutH = 60f;
     float tKhongTienTrien; int diemTruoc = -1; bool hienNutH; float tNutHien;
