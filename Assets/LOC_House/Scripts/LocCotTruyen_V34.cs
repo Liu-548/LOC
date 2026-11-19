@@ -23,7 +23,7 @@ public partial class LocCotTruyen
     LocVatPham vpKeo, vpChen3, vpChao, vpLoiNhanMe, vpGiayThay, vpVanKhan, vpGiayGoi, vpGiayNiem;
     LocTuongTacMG mgDanChen, mgBayMam, mgGiuNhang;
     // [02/11] walkthrough #8: mâm cúng Đêm 3 đòi đủ gạo, muối, mía (trước nhặt được mà không dùng vào đâu)
-    static readonly (string id, string ten)[] DO_MAM = { ("bat_gao", "gạo"), ("bat_muoi", "muối"), ("bo_mia", "mía") };
+    static readonly (string id, string ten)[] DO_MAM = { ("mam_dong", "cái mâm"), ("bat_gao", "gạo"), ("bat_muoi", "muối"), ("bo_mia", "mía") };
     string[] canCoMam0; readonly List<string> canMam = new(); string thieuCu;
     LocVatTam kienHang, choDatChao;
     GameObject chaoTrenBan;
@@ -400,23 +400,204 @@ public partial class LocCotTruyen
 
     void VaoKet() { dangKet = true; dangCanh = true; LocFirstPerson.khoa = true; LocMa.tamDung = true; LocMa.maTucGian = false; }
 
+    // ───── [19/11] chỗ rẽ cuối → Niêm hũ → cảnh cổng sáng mùng một (kịch bản v3.3/v3.4 C6).
+    //  Cắt sang sáng 9/8: Khôi ôm cái hũ đã niêm ở phòng khách · xe máy dừng ngoài cổng, không tắt máy, lẫn cái đài · chuông cổng ·
+    //  qua song cổng chỉ một bàn tay ngửa ra chờ. Trả điều khiển, một dòng độc thoại theo cờ đọc sách. Hai việc, không thứ tự, không prompt nào khác:
+    //  [E] Đưa hũ ở bàn tay → Bad (c) · [E] Đặt hũ xuống ở gầm bàn thờ hầm → Evil. Chuông reo lại ~15 s, thưa dần; không hết giờ.
+    //  Mất điện, luật chết, lấp ló không chạy (LocMa.tamDung). Cờ đọc sách không còn quyết định kết.
+    bool dangCong; public static bool canhCong => I && I.dangCong;
+    LocHuCot huCong; Bounds bHuCong; GameObject huOm, xeCong; Transform vongBuiCong; LocVatTam vtTay, vtGam; AudioSource xeMayCong, daiCong;
+    static readonly Vector3 TAY_CHO = new(6.05f, 1.22f, -5.05f), TAY_VAO = new(-0.55f, 0f, 0.83f);   // lòng bàn tay trong ô cửa ngách (x 5,44–6,34 · z −5,25), người khuất sau trụ cổng phải
+
     IEnumerator Niem(LocHuCot hu)
     {
         VaoKet(); LocTui.Dat("da_chon_hu"); LocTui.Dat("chon_niem");
         yield return hu.CanhNiem(fp.cam);
         LocTui.Bo("giay_niem");
-        bool docSach = LocTui.Co("doc:sach_gia_le");
-        yield return new WaitForSeconds(0.8f);
-        yield return CongSang(docSach);
-        if (docSach)   // Evil: chân cầu thang, tiếng gọi từ trên gác
+        yield return new WaitForSeconds(3f);   // gió dừng, ba giây im — không có tiếng "cảm ơn", bùa trên tường không rơi lá nào
+        yield return Den(LocFirstPerson.den, 1, 1.4f);
+
+        // sáng sớm 9/8 — mùng một tháng bảy
+        TroiSang(); MoDuongXuongHam();
+        huCong = hu;
+        var goc = hu.than ? hu.than : hu.transform;
+        bHuCong = BaoV(goc);
+        foreach (var r in goc.GetComponentsInChildren<Renderer>()) r.enabled = false;
+        foreach (var c in hu.GetComponentsInChildren<Collider>()) c.enabled = false;
+        vongBuiCong = VongBui(bHuCong);   // dưới gầm chỉ còn vòng bụi: cái hũ đang ở trong tay Khôi
+        fp.DatTuThe(new Vector3(4.1f, 0.05f, 2.6f), new Vector3(5.5f, 1.5f, 0.2f));   // phòng khách, nhìn đồng hồ quả lắc
+        huOm = BanSaoHinh(goc, "HuCot_Om", fp.transform);   // hai tay ôm trước ngực (con của thân người chơi: đứng thẳng, theo hướng đi)
+        huOm.transform.localPosition = new Vector3(0f, (fp.cam ? fp.cam.localPosition.y : 1.52f) - 0.62f, 0.36f);
+        huOm.transform.localRotation = Quaternion.identity;
+        foreach (var r in huOm.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        LocFirstPerson.chuGiua = "Mùng một tháng bảy.";
+        yield return new WaitForSeconds(2.6f);
+        LocFirstPerson.chuGiua = null;
+        yield return Den(1, 0, 1.6f);
+        yield return new WaitForSeconds(1.2f);
+        yield return XeToi();   // xe máy dừng ngoài cổng, không tắt máy, cái đài
+        ReoChuong(1f);
+        yield return new WaitForSeconds(1.8f);
+
+        // qua song sắt cổng: chỉ một bàn tay thò vào, ngửa ra, chờ
+        yield return Den(0, 1, 0.6f);
+        fp.DatTuThe(new Vector3(5.0f, 0.05f, -2.9f), TAY_CHO);
+        yield return Den(1, 0, 0.8f);
+        yield return LocTay.TayThayCho(TAY_CHO, TAY_VAO);
+        yield return new WaitForSeconds(1.0f);
+
+        // trả điều khiển
+        TaoViecCong();
+        dangCong = true; thaKhoaKet = true; LocFirstPerson.khoa = false; LocMa.tamDung = true;
+        LocFirstPerson.PhuDe(LocTui.Co("doc:sach_gia_le") ? "Mẹ bảo không được niêm." : "Ông ấy bảo đem lên chùa.", 3f);
+        StartCoroutine(GiuCong());
+    }
+
+    // cửa chính, cửa sắt kính ra giếng trời, cửa sắt xuống hầm mở sẵn (đường bê hũ xuống hầm); cổng và cửa ngách giữ đóng
+    void MoDuongXuongHam()
+    {
+        foreach (var d in FindObjectsByType<LocDoor>(FindObjectsSortMode.None))
+            if (d.ten == "cửa chính" || d.ten == "cửa sắt kính ra giếng trời" || d.ten == "cửa sắt xuống hầm") { d.khoa = false; if (!d.DangMo) d.Toggle(); }
+    }
+
+    void TaoViecCong()
+    {
+        var gTay = new GameObject("CONG_TayThay"); gTay.transform.position = TAY_CHO + Vector3.up * 0.02f;
+        gTay.AddComponent<BoxCollider>().size = new Vector3(0.36f, 0.3f, 0.36f);
+        vtTay = gTay.AddComponent<LocVatTam>();
+        vtTay.goiY = () => dangCong ? "[E] Đưa hũ" : "";
+        vtTay.bam = () => { if (dangCong) StartCoroutine(DuaHu()); };
+        var gGam = new GameObject("CONG_GamBanTho"); gGam.transform.position = bHuCong.center;
+        gGam.AddComponent<BoxCollider>().size = bHuCong.size + new Vector3(0.14f, 0.06f, 0.14f);
+        vtGam = gGam.AddComponent<LocVatTam>();
+        vtGam.goiY = () => dangCong ? "[E] Đặt hũ xuống" : "";
+        vtGam.bam = () => { if (dangCong) StartCoroutine(DatHuXuong()); };
+    }
+    void XoaViecCong()
+    {
+        if (vtTay) Destroy(vtTay.gameObject);
+        if (vtGam) Destroy(vtGam.gameObject);
+    }
+
+    // chuông cổng reo lại mỗi ~15 s, thưa dần (không hết giờ) · không cho lên cầu thang tầng một (Nhím ở trên gác — chỉ Evil mới tới chân cầu thang)
+    IEnumerator GiuCong()
+    {
+        float cach = 15f, tChuong = 0f, vol = 0.85f; var cu = fp.transform.position;
+        while (dangCong)
         {
-            if (LocNhim.I) foreach (var r in LocNhim.I.GetComponentsInChildren<Renderer>(true)) r.enabled = false;   // v3.3: em không còn nằm trong phòng
-            fp.DatTuThe(new Vector3(1.45f, 0.05f, 6.75f), new Vector3(1.45f, 3.4f, 9.6f));
-            yield return Den(1, 0, 1.2f);
-            yield return new WaitForSeconds(1.5f);
-            yield return EvilCauThang();   // [02/11] v3.3: đi được tới chân cầu thang nhưng khựng ở bậc thứ nhất, tiếng chén vỡ
+            var p = fp.transform.position;
+            if (p.y > 0.4f) fp.DatTuThe(cu, fp.cam.position + fp.cam.forward + (cu - p));
+            else cu = p;
+            if (!LocMenu.DangChe && !LocTui.Mo && (tChuong += Time.deltaTime) >= cach) { tChuong = 0; ReoChuong(vol); cach *= 1.3f; vol = Mathf.Max(0.35f, vol * 0.85f); }
+            yield return null;
         }
-        else { yield return ThayNhanHu(hu); TroiToi(); if (LocNhim.I) LocNhim.I.CanhBad(); else StartCoroutine(KetBad()); }
+    }
+
+    // chuông cổng nghe được cả trong nhà, dưới hầm (nhỏ đi theo khoảng cách nhưng không tắt hẳn)
+    void ReoChuong(float vol)
+    {
+        var g = new GameObject("Cong_Chuong"); g.transform.position = NGOAI_CONG + Vector3.forward * 0.8f;
+        var a = g.AddComponent<AudioSource>(); a.spatialBlend = 0.6f; a.minDistance = 6f; a.maxDistance = 40f; a.rolloffMode = AudioRolloffMode.Linear;
+        var c = ChuongCong(); a.PlayOneShot(c, vol); Destroy(g, c.length + 0.2f);
+    }
+
+    IEnumerator XeToi()
+    {
+        var bn = GetComponent<LocBanNgay>();
+        xeCong = new GameObject("Cong_XeMay"); xeCong.transform.position = NGOAI_CONG + Vector3.left * 14f;
+        AudioSource Nguon(AudioClip c, float vol, float xa)
+        {
+            var a = xeCong.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = vol; a.spatialBlend = 1f; a.minDistance = 2.5f; a.maxDistance = xa; a.rolloffMode = AudioRolloffMode.Linear;
+            if (c) a.Play(); return a;
+        }
+        xeMayCong = Nguon(bn ? bn.xeMay : null, 0.85f, 40f);
+        daiCong = Nguon(Resources.Load<AudioClip>("LOC_Radio_Nhac"), 0.45f, 32f);
+        var lp = xeCong.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 2600f;
+        var a0 = xeCong.transform.position;
+        for (float t = 0; t < 1; t += Time.deltaTime / 3.2f) { xeCong.transform.position = Vector3.Lerp(a0, NGOAI_CONG, 1 - (1 - t) * (1 - t)); yield return null; }
+        if (xeMayCong) xeMayCong.volume = 0.5f;   // dừng, không tắt máy
+        yield return new WaitForSeconds(1.0f);
+    }
+    IEnumerator XeDi()
+    {
+        if (!xeCong) yield break;
+        if (xeMayCong) { xeMayCong.volume = 1f; xeMayCong.pitch = 1.15f; }   // rồ ga
+        yield return new WaitForSeconds(0.6f);
+        var a1 = xeCong.transform.position; var a2 = NGOAI_CONG + Vector3.right * 30f;
+        for (float t = 0; t < 1; t += Time.deltaTime / 5.5f)
+        {
+            xeCong.transform.position = Vector3.Lerp(a1, a2, t * t);
+            if (xeMayCong) xeMayCong.volume = Mathf.Lerp(1f, 0.1f, t);
+            if (daiCong) daiCong.volume = Mathf.Lerp(0.45f, 0.05f, t);
+            yield return null;
+        }
+        Destroy(xeCong);
+    }
+
+    // [E] Đưa hũ → Bad (c): hé cửa ngách, đặt cái hũ vào lòng bàn tay, tay khép lại rút đi không một lời · xe đi, cái đài ·
+    //  cắt xuống hầm: chỗ cái hũ trống, vòng bụi · rồi phần chung của Bad (LocNhim.CanhBad → KetBad)
+    IEnumerator DuaHu()
+    {
+        if (!dangCong) yield break;
+        dangCong = false; LocTui.Dat("dua_hu");
+        thaKhoaKet = false; LocFirstPerson.khoa = true;
+        XoaViecCong();
+        foreach (var d in FindObjectsByType<LocDoor>(FindObjectsSortMode.None)) if (d.name.StartsWith("CuaNgachCong") && !d.DangMo) d.Toggle();
+        var p0 = fp.transform.position; var p1 = new Vector3(5.72f, 0.05f, -4.62f);
+        var n0 = fp.cam.position + fp.cam.forward; var n1 = TAY_CHO + Vector3.down * 0.17f;
+        float dur = Mathf.Clamp(Vector3.Distance(p0, p1) / 1.4f, 0.3f, 2.5f);
+        for (float t = 0; t < 1; t += Time.deltaTime / dur) { float e = t * t * (3 - 2 * t); fp.DatTuThe(Vector3.Lerp(p0, p1, e), Vector3.Lerp(n0, n1, e)); yield return null; }
+        fp.DatTuThe(p1, n1);
+        if (huOm) huOm.transform.SetParent(null, true);
+        yield return LocTay.TayThayNhanHu(TAY_CHO, TAY_VAO, huOm, true);
+        if (huOm) Destroy(huOm);
+        yield return new WaitForSeconds(0.8f);
+        yield return XeDi();
+        yield return Den(LocFirstPerson.den, 1, 1.0f);
+        TroiToi();
+        if (vongBuiCong) Destroy(vongBuiCong.gameObject);
+        var chen = GameObject.Find("Bo_Chen_Tren_De");
+        if (chen)
+        {
+            var b = BaoV(chen.transform);
+            fp.DatTuThe(b.center + new Vector3(0, 0.3f, 0.8f) + Vector3.down * (fp.cam ? fp.cam.localPosition.y : 1.52f), b.center);
+        }
+        var den = new GameObject("Ket_DenChoHu").AddComponent<Light>(); den.type = LightType.Point; den.range = 2.4f; den.intensity = 1.1f; den.color = new Color(1f, 0.6f, 0.3f);
+        var camLP = fp.cam.localPosition; var camLR = fp.cam.localRotation;
+        yield return ChoHuTrong(bHuCong, den);
+        fp.cam.localPosition = camLP; fp.cam.localRotation = camLR;   // ChoHuTrong đặt camera ở gầm bàn thờ
+        Destroy(den.gameObject);
+        if (LocNhim.I) LocNhim.I.CanhBad(); else StartCoroutine(KetBad());
+    }
+
+    // [E] Đặt hũ xuống → Evil: quỳ, đẩy cái hũ vào gầm đúng vòng bụi cũ, camera ở lại trên hai bàn tay ép mép lá bùa · "Lộc là thật." ·
+    //  chuông cổng một lần nữa, xe rồ ga xa dần cùng cái đài · chân cầu thang: Nhím gọi, khựng ở bậc thứ nhất, chén vỡ → điện thoại
+    IEnumerator DatHuXuong()
+    {
+        if (!dangCong) yield break;
+        dangCong = false; LocTui.Dat("giu_hu");
+        thaKhoaKet = false; LocFirstPerson.khoa = true;
+        XoaViecCong();
+        if (huOm) Destroy(huOm);
+        if (vongBuiCong) Destroy(vongBuiCong.gameObject);
+        var goc = huCong.than ? huCong.than : huCong.transform;
+        foreach (var r in goc.GetComponentsInChildren<Renderer>()) r.enabled = true;
+        var camLP = fp.cam.localPosition; var camLR = fp.cam.localRotation;
+        yield return huCong.CanhDatLai(fp.cam);
+        LocFirstPerson.PhuDe("Lộc là thật.", 2.6f);
+        yield return new WaitForSeconds(3.4f);
+        ReoChuong(0.7f);
+        yield return new WaitForSeconds(2.2f);
+        StartCoroutine(LocTay.TayThayRut(TAY_VAO));
+        yield return XeDi();
+        yield return Den(LocFirstPerson.den, 1, 1.2f);
+        fp.cam.localPosition = camLP; fp.cam.localRotation = camLR;
+        foreach (var c in huCong.GetComponentsInChildren<Collider>()) c.enabled = true;
+        if (LocNhim.I) foreach (var r in LocNhim.I.GetComponentsInChildren<Renderer>(true)) r.enabled = false;   // v3.3: em không còn nằm trong phòng
+        fp.DatTuThe(new Vector3(1.45f, 0.05f, 6.75f), new Vector3(1.45f, 3.4f, 9.6f));
+        yield return Den(1, 0, 1.2f);
+        yield return new WaitForSeconds(1.5f);
+        yield return EvilCauThang();
     }
 
     IEnumerator Xe(LocHuCot hu)
@@ -464,42 +645,6 @@ public partial class LocCotTruyen
         }
     }
 
-    // [29/10] Bad đường (c): sáng mùng một, trong sân sát cửa ngách cổng — một bàn tay thò vào ngửa ra, Khôi đưa cái hũ, tay khép lại rút đi.
-    //  Thầy không bao giờ hiện hình: chỉ bàn tay (đặc tả tay mục 3). Cửa ngách mở hẳn (TL-H3 chưa chốt khe hé 25 cm).
-    IEnumerator ThayNhanHu(LocHuCot hu)
-    {
-        if (!LocTay.I || !LocTay.I.tayThay) yield break;
-        foreach (var d in FindObjectsByType<LocDoor>(FindObjectsSortMode.None)) if (d.name.StartsWith("CuaNgachCong") && !d.DangMo) d.Toggle();
-        // lòng bàn tay thầy: trong ô cửa ngách (x 5,44–6,34 · z −5,25), thò vào sân ~20 cm, chếch từ sau trụ cổng phải (x 6,34–6,66) — khuỷu và người khuất sau trụ
-        var cho = new Vector3(6.05f, 1.22f, -5.05f); var vao = new Vector3(-0.55f, 0f, 0.83f);
-        fp.DatTuThe(new Vector3(5.72f, 0.05f, -4.62f), new Vector3(6.05f, 1.05f, -5.2f));
-        var ban = hu && hu.than ? BanSaoHinh(hu.than, "HuCot_DuaThay", null) : null;
-        if (ban) ban.SetActive(false);
-        yield return Den(1, 0, 1.2f);
-        yield return new WaitForSeconds(0.8f);
-        yield return LocTay.TayThayNhanHu(cho, vao, ban);
-        yield return new WaitForSeconds(1.0f);
-        yield return Den(0, 1, 1.0f);
-        if (ban) Destroy(ban);
-    }
-
-    // cổng sáng mùng một (Bad c / Evil): ra ngoài cổng, trời sáng
-    IEnumerator CongSang(bool evil)
-    {
-        yield return Den(LocFirstPerson.den, 1, 1.2f);
-        TroiSang();
-        fp.DatTuThe(dem1Dung, dem1Nhin);
-        yield return new WaitForSeconds(0.8f);
-        yield return Den(1, 0, 1.6f);
-        yield return new WaitForSeconds(1.0f);
-        // [02/11] độc thoại cổng theo v3.3 (bản tạm cũ: "Sáng rồi." / "Không có chuyện gì cả."):
-        //  Bad (c) — đã đọc lời nhắn của mẹ: "Mẹ bảo không được niêm." · chưa đọc: "Ông ấy bảo đem lên chùa."
-        //  Evil — không đưa hũ (giữ lại): chỉ "Mùng một." + "Sáng rồi." (câu "Làm đúng như ông ấy dặn." cũ trái nghĩa: thầy muốn đem đi)
-        LocFirstPerson.PhuDe("Mùng một.", 2.2f); yield return new WaitForSeconds(2.6f);
-        if (evil) { LocFirstPerson.PhuDe("Sáng rồi.", 2.2f); yield return new WaitForSeconds(2.8f); }
-        else { LocFirstPerson.PhuDe(LocTui.Co("doc:loi_nhan_me") ? "Mẹ bảo không được niêm." : "Ông ấy bảo đem lên chùa.", 2.8f); yield return new WaitForSeconds(3.4f); }
-        yield return Den(0, 1, 1.2f);
-    }
     Light nangSang; Color amb0, fog0; bool daSang;
     void TroiToi()
     {
@@ -586,7 +731,7 @@ public partial class LocCotTruyen
             fp.DatTuThe(dung + Vector3.down * (fp.cam ? fp.cam.localPosition.y : 1.52f), b.center);
             var den = new GameObject("Ket_DenBanThoHam").AddComponent<Light>(); den.type = LightType.Point; den.range = 2.4f; den.intensity = 1.1f; den.color = new Color(1f, 0.6f, 0.3f);
             den.transform.position = b.center + Vector3.up * 0.9f;
-            bool duongC = LocTui.Co("chon_niem") && !LocTui.Co("doc:sach_gia_le");   // Bad (c): cái hũ đã đưa qua cửa ngách
+            bool duongC = LocTui.Co("dua_hu");   // [19/11] Bad (c): cái hũ đã đưa qua cửa ngách (cờ đọc sách không còn quyết định kết)
             var hu = duongC ? FindAnyObjectByType<LocHuCot>() : null;
             if (hu) foreach (var r in (hu.than ? hu.than : hu.transform).GetComponentsInChildren<Renderer>()) r.enabled = false;
             yield return Den(1, 0, 1.0f);
@@ -594,7 +739,6 @@ public partial class LocCotTruyen
             ChenHam(LocTui.Co("dan_chen"), false, true);
             if (LocMa.I && LocMa.I.chenVo) AudioSource.PlayClipAtPoint(LocMa.I.chenVo, b.center, 1f);
             yield return new WaitForSeconds(2.4f);
-            if (hu) yield return ChoHuTrong(hu, den);   // [02/11] walkthrough Bad (c): khung hầm, chỗ cái hũ trống, vòng bụi tròn
             yield return Den(0, 1, 0.8f);
             Destroy(den.gameObject);
         }
@@ -662,17 +806,22 @@ public partial class LocCotTruyen
     }
 
     // Bad (c): dưới gầm bàn thờ hầm, chỗ cái hũ để mười ba năm giờ trống — một vòng sạch giữa lớp bụi
-    IEnumerator ChoHuTrong(LocHuCot hu, Light den)
+    //  [19/11] gọi từ DuaHu ngay sau khi xe đi (đúng thứ tự kịch bản), nhận hộp bao cái hũ đo lúc hũ còn hiện; đang đen thì giữ đen
+    Transform VongBui(Bounds b)
     {
-        var goc = hu.than ? hu.than : hu.transform;
-        var b = BaoV(goc);
         float R = Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z), 0.08f, 0.3f), san = b.min.y;
         var cha = new GameObject("Ket_ChoHuTrong").transform;
-        var bui = Khoi(cha, "Bui", PrimitiveType.Cylinder, new Vector3(b.center.x, san + 0.002f, b.center.z), new Vector3(R * 2f + 0.26f, 0.001f, R * 2f + 0.26f), new Color(0.42f, 0.39f, 0.34f));
-        var sach = Khoi(cha, "VongSach", PrimitiveType.Cylinder, new Vector3(b.center.x, san + 0.004f, b.center.z), new Vector3(R * 2f, 0.001f, R * 2f), new Color(0.13f, 0.12f, 0.11f));
+        Khoi(cha, "Bui", PrimitiveType.Cylinder, new Vector3(b.center.x, san + 0.002f, b.center.z), new Vector3(R * 2f + 0.26f, 0.001f, R * 2f + 0.26f), new Color(0.42f, 0.39f, 0.34f));
+        Khoi(cha, "VongSach", PrimitiveType.Cylinder, new Vector3(b.center.x, san + 0.004f, b.center.z), new Vector3(R * 2f, 0.001f, R * 2f), new Color(0.13f, 0.12f, 0.11f));
+        return cha;
+    }
+    IEnumerator ChoHuTrong(Bounds b, Light den)
+    {
+        float san = b.min.y;
+        var cha = VongBui(b);
         var ra = Vector3.ProjectOnPlane(fp.transform.position - b.center, Vector3.up); ra = ra.sqrMagnitude > 1e-4f ? ra.normalized : Vector3.forward;
         var mat = b.center + ra * 0.75f + Vector3.up * 0.45f;
-        yield return Den(0, 1, 0.5f);
+        yield return Den(LocFirstPerson.den, 1, 0.5f);
         fp.cam.SetPositionAndRotation(mat, Quaternion.LookRotation(new Vector3(b.center.x, san, b.center.z) - mat, Vector3.up));
         if (den) den.transform.position = b.center + Vector3.up * 0.6f + ra * 0.3f;
         yield return Den(1, 0, 0.6f);

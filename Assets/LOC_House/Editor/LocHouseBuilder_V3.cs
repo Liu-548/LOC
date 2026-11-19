@@ -23,7 +23,7 @@ public static partial class LocHouseBuilder
         g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, roll));
         g.transform.localScale = size;
         g.GetComponent<Renderer>().sharedMaterial = M("M_V3_" + hex.TrimStart('#'), hex);
-        return g;
+        return LocKhoiBo.Bo(g);
     }
 
     // ───── két sắt đứng: góc trái phía cửa sổ, lưng áp tường cửa sổ (z = 0), cạnh trái sát tường trái, cửa quay vào phòng (+Z)

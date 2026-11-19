@@ -72,6 +72,27 @@ public class LocHuCot : MonoBehaviour
         cam.localPosition = camLP; cam.localRotation = camLR;
     }
 
+    // ───── [19/11] Evil (v3.3 C6): sáng mùng một Khôi quỳ, đẩy cái hũ đã niêm vào gầm đúng vòng bụi cũ, rồi hai bàn tay ép mép lá bùa cho phẳng.
+    //  Camera không cắt và không đứng dậy — người gọi tự đưa camera về (trong màn đen).
+    public IEnumerator CanhDatLai(Transform cam)
+    {
+        if (!than) than = transform;
+        var am = Am(); var f = Huong(); var up = Vector3.up;
+        var cho = than.position; var ngoai = cho + f * keoRa;
+        than.position = ngoai;
+        var p1 = ngoai + f * 0.85f + up * 0.6f;
+        yield return Bay(cam, p1, Nhin(p1, ngoai + up * cao), 1.3f);
+        yield return new WaitForSeconds(0.3f);
+        if (keo) am.PlayOneShot(keo, 0.8f);
+        for (float t = 0; t < 1; t += Time.deltaTime / 1.4f) { than.position = Vector3.Lerp(ngoai, cho, Em(t)); yield return null; }
+        than.position = cho;
+        var mieng = cho + up * cao;
+        var p2 = cho + f * 0.62f + up * 0.5f;
+        yield return Bay(cam, p2, Nhin(p2, mieng), 0.9f);
+        if (sot) am.PlayOneShot(sot, 0.35f);
+        yield return LocTay.HaiTay(mieng, 3.2f, "Xoe", 0.035f);   // chậm, cẩn thận, như người làm một việc quen
+    }
+
     // ───── [27/10] xé giấy niêm: quỳ, xé hẳn tờ niêm, lật giấy dầu — bốn lọn tóc. Để mở, không đậy lại (sách gia lễ, bước 4–5)
     public IEnumerator CanhXe(Transform cam)
     {

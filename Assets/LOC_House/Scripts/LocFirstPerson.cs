@@ -139,6 +139,7 @@ public class LocFirstPerson : MonoBehaviour
             var c = d || tt ? null : hit.collider.GetComponentInParent<LocCongTac>();
             var h = d || tt || c ? null : hit.collider.GetComponentInParent<LocHuCot>();
             var nc = d || tt || c || h ? null : hit.collider.GetComponentInParent<LocNhimChau>();   // [5/10] chậu nước: [E] Thay khăn
+            if (LocCotTruyen.canhCong) { if (tt && !(tt is LocVatTam)) tt = null; if (d && (d.ten == "cổng" || d.ten == "cửa ngách cổng")) d = null; c = null; h = null; nc = null; }   // [19/11] cảnh cổng sáng mùng một: chỉ hai việc (đưa hũ / đặt hũ) và cửa để đi
             if (tt) goiY = tt.GoiY;
             if (h) goiY = h.GoiY;
             if (nc) goiY = nc.GoiY;

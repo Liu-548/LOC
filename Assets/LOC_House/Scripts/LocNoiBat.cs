@@ -22,7 +22,7 @@ public class LocNoiBat : MonoBehaviour
     static Transform cam, nguoi;
 
     // id LocVatPham cần làm nổi (bát gạo, bát muối, lọ keo, chén số ba, mảnh giấy số hai, sổ đỏ, sổ thu chi, tờ giấy của mẹ)
-    static readonly HashSet<string> ID = new HashSet<string> { "bat_gao", "bat_muoi", "lo_keo", "chen_3", "manh_ma_2", "so_do", "so_thu_chi_2002", "giay_ket" };
+    static readonly HashSet<string> ID = new HashSet<string> { "bat_gao", "bat_muoi", "mam_dong", "lo_keo", "chen_3", "manh_ma_2", "so_do", "so_thu_chi_2002", "giay_ket" };
     // điểm mini game (TD_<tên>): dán chén (hầm), rút quần áo (giá phơi)
     static readonly string[] MG = { "DanChen", "RutQuanAo" };
 

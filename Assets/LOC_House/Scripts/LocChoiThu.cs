@@ -223,7 +223,7 @@ public class LocChoiThu : MonoBehaviour
         for (int k = 0; k < 3; k++) { var ok = (bool)Goi(typeof(LocMa), LocMa.I, "ThuLo", -1); G($"ép lấp ló thêm: {(ok ? "có" : "không có chỗ hợp lệ")} · tổng {LocMa.soLanLapLo}"); yield return Cho(0.4f); if (ok) yield return Chup("lap_lo_ep_" + k); yield return Cho(4); }
 
         Muc("ĐÊM 2 — ĐỒ CÚNG");
-        foreach (var id in new[] { "bat_gao", "bat_muoi", "bo_mia" }) { var m = V(id); if (m) { G(id + ": " + m.GoiY); m.Bam(); yield return Cho(2); } }
+        foreach (var id in new[] { "mam_dong", "bat_gao", "bat_muoi", "bo_mia" }) { var m = V(id); if (m) { G(id + ": " + m.GoiY); m.Bam(); yield return Cho(2); } }
         G("cháo / lọ keo / chén số 3 / thầy Đồng gọi điện có trong luồng: " + (V("lo_keo") || V("chen_3") ? "có" : "CHƯA (placeholder)"));
         var dc = MG("dan_chen"); G("dán chén: " + (dc ? (dc.HienDuoc ? "mở" : "khoá") : "không có"));
 

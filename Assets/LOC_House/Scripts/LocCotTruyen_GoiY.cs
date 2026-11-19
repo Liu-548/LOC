@@ -147,6 +147,9 @@ public partial class LocCotTruyen
         Muc("he_hu", 3, 30, () => !KhoaHeHu, () => LocMa.huDaHe,
             "Cái hũ dưới hầm.", "Mẹ dặn đừng động vào. Nhưng phải xem trong ấy có gì.", "Xuống hầm, ngồi xuống trước gầm bàn thờ.");
         // [19/11] từng món mâm cúng (thứ tự nào cũng được; gợi ý gạo → muối → mía)
+        // [19/11] mâm đồng trong thùng đồ cúng cuối kho tiệm (sổ bố trang 21: năm nào mùng một cũng cúng to)
+        Muc("lay_mam_dong", 3, 36, () => mgBayMam && LocMa.huDaHe && canMam.Contains("mam_dong"), () => LocTui.CoMon("mam_dong") || LocTui.Co("nl_bay_mam"),
+            "Mâm cúng to thế này thì bày lên cái gì.", "Năm nào mùng một bố cũng cúng to. Đồ lễ cất đâu.", "Kho hàng. Bố hay cất đồ cuối kho.");
         Muc("lay_bat_gao", 3, 37, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bat_gao"), () => LocTui.CoMon("bat_gao") || LocTui.Co("nl_bay_mam"),
             "Mâm còn thiếu gạo.", "Gạo để chỗ linh cữu.", "Bát gạo cạnh chỗ đặt linh cữu, phòng khách.");
         Muc("lay_bat_muoi", 3, 38, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bat_muoi"), () => LocTui.CoMon("bat_muoi") || LocTui.Co("nl_bay_mam"),
@@ -154,7 +157,7 @@ public partial class LocCotTruyen
         Muc("lay_bo_mia", 3, 39, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bo_mia"), () => LocTui.CoMon("bo_mia") || LocTui.Co("nl_bay_mam"),
             "Mâm còn thiếu mía.", "Mía người ta mua cho đám.", "Bó mía để dưới bếp.");
         Muc("do_mam", 3, 40, () => mgBayMam && LocMa.huDaHe, () => DuDoMam || LocTui.Co("nl_bay_mam"),
-            "Mâm cúng còn thiếu đồ.", "Gạo với muối để chỗ linh cữu.", "Mía người ta mua cho đám, để dưới bếp.");
+            "Mâm cúng còn thiếu đồ.", "Gạo với muối để chỗ linh cữu. Mía để dưới bếp.", "Cái mâm đồng bố cất cuối kho hàng.");
         Muc("bay_mam", 3, 41, () => mgBayMam && LocMa.huDaHe && DuDoMam, () => LocTui.Co("nl_bay_mam"),
             "Đồ cúng đủ rồi.", "Ông ấy dặn bày mâm dưới hầm.", "Bày theo lời thầy. Tờ giấy chép vẫn còn trong túi.");
         Muc("nl_doc_van", 3, 50, () => LocTui.Co("nl_bay_mam") && vpVanKhan, () => LocTui.Co("nl_doc_van"),

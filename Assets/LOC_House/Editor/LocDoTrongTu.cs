@@ -33,7 +33,7 @@ public static class LocDoTrongTu
         g.name = ten; g.transform.SetParent(f.box, false);
         g.transform.localPosition = f.P(centre.x, centre.y, centre.z); g.transform.localRotation = f.q * rot; g.transform.localScale = size;
         g.GetComponent<Renderer>().sharedMaterial = M(hex);
-        return g;
+        return LocKhoiBo.Bo(g);   // [19/11] bo cạnh
     }
     // hộp: (x, y = ĐÁY, z) tâm đáy; yaw quanh trục đứng, roll quanh trục z (nghiêng)
     static float B(F f, float x, float y, float z, float w, float h, float d, string hex, float yaw = 0, float roll = 0, string ten = "hop")
@@ -46,6 +46,9 @@ public static class LocDoTrongTu
         Prim(f, PrimitiveType.Cylinder, new Vector3(x, y + dia / 2, z), new Vector3(dia, len / 2, dia), hex, Quaternion.Euler(0, 0, 90), ten);
     static void CZ(F f, float x, float y, float z, float dia, float len, string hex, string ten = "tru") =>
         Prim(f, PrimitiveType.Cylinder, new Vector3(x, y + dia / 2, z), new Vector3(dia, len / 2, dia), hex, Quaternion.Euler(90, 0, 0), ten);
+    // [19/11] trụ đúng dáng (bát, đĩa, chai, hũ, nồi, vung, nắp) — LocHinhDo
+    static GameObject CT(F f, float x, float y, float z, float dia, float h, string hex, string ten, string dang)
+        => LocHinhDo.Tien(Prim(f, PrimitiveType.Cylinder, new Vector3(x, y + h / 2, z), new Vector3(dia, h / 2, dia), hex, Quaternion.identity, ten), dang);
     static void S(F f, float x, float y, float z, float dia, string hex, float sy = 1f, string ten = "cau") =>
         Prim(f, PrimitiveType.Sphere, new Vector3(x, y + dia * sy / 2, z), new Vector3(dia, dia * sy, dia), hex, Quaternion.identity, ten);
 
@@ -56,7 +59,8 @@ public static class LocDoTrongTu
         for (int i = 0; i < n; i++)
         {
             float dh = hMoi * f.Rf(0.85f, 1.15f);
-            y = B(f, x + f.Rf(-lech, lech), y, z + f.Rf(-lech, lech), w * f.Rf(0.96f, 1.0f), dh, d * f.Rf(0.96f, 1.0f), hex[i % hex.Length], f.Rf(-3, 3), 0, "gap");
+            var g = Prim(f, PrimitiveType.Cube, new Vector3(x + f.Rf(-lech, lech), y + dh / 2, z + f.Rf(-lech, lech)), new Vector3(w * f.Rf(0.96f, 1.0f), dh, d * f.Rf(0.96f, 1.0f)), hex[i % hex.Length], Quaternion.Euler(0, f.Rf(-3, 3), 0), "gap");
+            LocKhoiBo.Mem(g, 0.45f, 0.012f); y += dh;   // [19/11] lớp vải gấp mềm, mép tròn
         }
         return y;
     }
@@ -68,7 +72,9 @@ public static class LocDoTrongTu
         {
             float w = Mathf.Min(f.Rf(wMin, wMax), x1 - x); float h = f.Rf(hMin, hMax);
             bool last = nghieng && x + w * 1.5f >= x1 - wMin;
-            B(f, x + w / 2, y, z, w, h, sau * f.Rf(0.88f, 1f), hex[i++ % hex.Length], 0, last ? -8 : 0, "sach");
+            float dd = sau * f.Rf(0.88f, 1f);
+            LocHinhDo.Ruot = M("#E9E1CB");
+            LocHinhDo.Sach(Prim(f, PrimitiveType.Cube, new Vector3(x + w / 2, y + h / 2, z), new Vector3(w, h, dd), hex[i++ % hex.Length], Quaternion.Euler(0, 0, last ? -8 : 0), "sach"));   // [19/11] bìa + ruột giấy
             x += w + 0.001f;
         }
     }
@@ -77,9 +83,7 @@ public static class LocDoTrongTu
     {
         for (int i = 0; i < n; i++)
         {
-            C(f, x, y, z, dia, h * 0.9f, hex, "bat");
-            if (up) C(f, x, y - 0.0f, z, dia * 0.45f, 0.012f, hex, "chan_bat");
-            else C(f, x, y + h * 0.9f - 0.004f, z, dia * 0.8f, 0.006f, "#CFC8B4", "long_bat");
+            CT(f, x, y, z, dia, h * 0.9f, hex, "bat", up ? "bat_up" : "bat");   // [19/11] bát có lòng + chân đế
             y += h * 0.5f;
         }
         return y + h * 0.5f;
@@ -88,17 +92,17 @@ public static class LocDoTrongTu
     {
         for (int i = 0; i < n; i++)
         {
-            if (dung) CZ(f, x + i * 0.014f, y, z, 0.012f, dia, hex, "dia_dung");
-            else C(f, x, y + i * 0.012f, z, dia, 0.01f, hex, "dia");
+            if (dung) LocHinhDo.Tien(Prim(f, PrimitiveType.Cylinder, new Vector3(x + i * 0.014f, y + dia / 2, z), new Vector3(dia, 0.006f, dia), hex, Quaternion.Euler(0, 0, 90), "dia_dung"), "dia");
+            else CT(f, x, y + i * 0.012f, z, dia, 0.014f, hex, "dia", "dia");
         }
     }
     static void Chai(F f, float x, float y, float z, float dia, float h, string hex, string cap)
     {
-        C(f, x, y, z, dia, h * 0.68f, hex, "chai"); C(f, x, y + h * 0.68f, z, dia * 0.4f, h * 0.26f, hex, "co_chai"); C(f, x, y + h * 0.94f, z, dia * 0.46f, h * 0.06f, cap, "nap_chai");
+        CT(f, x, y, z, dia, h * 0.94f, hex, "chai", "chai"); CT(f, x, y + h * 0.935f, z, dia * 0.5f, h * 0.065f, cap, "nap_chai", "nap");   // [19/11] thân liền vai + cổ
     }
     static void Hu(F f, float x, float y, float z, float dia, float h, string hex, string lid)
     {
-        C(f, x, y, z, dia, h * 0.86f, hex, "hu"); C(f, x, y + h * 0.86f, z, dia * 1.04f, h * 0.14f, lid, "nap_hu");
+        CT(f, x, y, z, dia, h * 0.86f, hex, "hu", "hu"); CT(f, x, y + h * 0.855f, z, dia * 0.86f, h * 0.145f, lid, "nap_hu", "nap");
     }
     static void Hop(F f, float x, float y, float z, float w, float h, float d, string hex, string lid, float yaw = 0)
     {
@@ -106,7 +110,7 @@ public static class LocDoTrongTu
     }
     static void Noi(F f, float x, float y, float z, float dia, float h, string hex)
     {
-        C(f, x, y, z, dia, h * 0.9f, hex, "noi"); C(f, x, y + h * 0.9f, z, dia * 1.03f, h * 0.1f, hex, "nap_noi");
+        CT(f, x, y, z, dia, h * 0.9f, hex, "noi", "noi"); CT(f, x, y + h * 0.9f, z, dia * 1.0f, h * 0.1f, hex, "nap_noi", "vung");
         S(f, x, y + h, z, dia * 0.12f, "#2A2A2A", 0.8f, "nut_noi");
         B(f, x - dia * 0.58f, y + h * 0.55f, z, 0.05f, 0.015f, 0.025f, "#2A2A2A", 0, 0, "quai_noi"); B(f, x + dia * 0.58f, y + h * 0.55f, z, 0.05f, 0.015f, 0.025f, "#2A2A2A", 0, 0, "quai_noi");
     }
@@ -137,39 +141,60 @@ public static class LocDoTrongTu
     {
         var g = GameObject.CreatePrimitive(ty); Object.DestroyImmediate(g.GetComponent<Collider>());
         g.name = ten; g.transform.SetParent(t, false); g.transform.localPosition = c; g.transform.localRotation = r; g.transform.localScale = s;
-        g.GetComponent<Renderer>().sharedMaterial = M(hex); return g;
+        g.GetComponent<Renderer>().sharedMaterial = M(hex); return LocKhoiBo.Bo(g);
     }
+    static GameObject Luoi(Transform t, Mesh m, Vector3 pos, string hex, string ten)
+    {
+        var g = new GameObject(ten); g.transform.SetParent(t, false); g.transform.localPosition = pos;
+        g.AddComponent<MeshFilter>().sharedMesh = m; g.AddComponent<MeshRenderer>().sharedMaterial = M(hex); return g;
+    }
+    static string Kh(params float[] v) => string.Join("_", System.Array.ConvertAll(v, a => Mathf.RoundToInt(a * 1000f).ToString()));
+    // [19/11] áo/quần treo cắt theo dáng (LocHinhDo.Tam): thân có cổ khoét + vai xuôi, tay áo thuôn, ống quần thuôn; móc sắt uốn qua thanh treo
     static void AoTreo(F f, float x, float zc, float yRay, string hex, int kieu)
     {
         var I = Quaternion.identity;
         var t = Nhom(f, new Vector3(x, yRay, zc), Quaternion.Euler(f.Rf(-1.2f, 1.2f), f.Rf(-4, 4), 0), "ao_treo");
-        // móc sắt vắt qua thanh treo + vai móc gỗ hai bên
-        PL(t, PrimitiveType.Cylinder, new Vector3(0, -0.006f, 0), new Vector3(0.005f, 0.018f, 0.005f), "#A8A8A2", I, "moc_sat");
-        PL(t, PrimitiveType.Cube, new Vector3(0, 0.016f, 0), new Vector3(0.005f, 0.005f, 0.034f), "#A8A8A2", I, "moc_cong");
+        var moc = new List<Vector3> { new(0, -0.040f, 0), new(0, -0.022f, 0), new(0, -0.010f, -0.008f) };
+        foreach (float deg in new[] { 210f, 180f, 150f, 120f, 90f, 60f, 30f, 0f, -25f }) { float a = deg * Mathf.Deg2Rad; moc.Add(new Vector3(0, 0.004f + 0.014f * Mathf.Sin(a), 0.014f * Mathf.Cos(a))); }
+        Luoi(t, LocHinhDo.Ong("MocAo", moc.ToArray(), 0.0022f), Vector3.zero, "#A8A8A2", "moc_sat");
         foreach (var s in new[] { -1f, 1f })
             PL(t, PrimitiveType.Cube, new Vector3(0, -0.045f, s * 0.093f), new Vector3(0.012f, 0.014f, 0.2f), "#8A6A3E", Quaternion.Euler(s * 14f, 0, 0), "vai_moc");
+        PL(t, PrimitiveType.Cube, new Vector3(0, -0.04f, 0), new Vector3(0.014f, 0.02f, 0.03f), "#8A6A3E", I, "giua_moc");
         if (kieu == 2)
-        { // quần vắt qua thanh dưới của móc: hai nửa gập + nếp gấp tròn
+        { // quần vắt qua thanh dưới của móc: hai ống thuôn + nếp gấp tròn
             PL(t, PrimitiveType.Cube, new Vector3(0, -0.085f, 0), new Vector3(0.01f, 0.01f, 0.36f), "#8A6A3E", I, "thanh_moc");
-            PL(t, PrimitiveType.Cylinder, new Vector3(0, -0.085f, 0), new Vector3(0.034f, 0.15f, 0.034f), hex, Quaternion.Euler(90, 0, 0), "nep_quan");
+            PL(t, PrimitiveType.Cylinder, new Vector3(0, -0.085f, 0), new Vector3(0.03f, 0.15f, 0.03f), hex, Quaternion.Euler(90, 0, 0), "nep_quan");
+            var ong = new Vector2[] { new(-0.15f, -0.085f), new(0.15f, -0.085f), new(0.135f, -0.585f), new(-0.125f, -0.585f) };
             foreach (var s in new[] { -1f, 1f })
             {
-                PL(t, PrimitiveType.Cube, new Vector3(s * 0.009f, -0.085f - 0.25f, 0), new Vector3(0.015f, 0.5f, 0.30f), hex, I, "ong_quan");
-                PL(t, PrimitiveType.Cube, new Vector3(s * 0.017f, -0.085f - 0.3f, 0), new Vector3(0.002f, 0.4f, 0.004f), "#2A2A2A", I, "duong_ly");
+                Luoi(t, LocHinhDo.Tam("OngQuan", ong, 0.013f), new Vector3(s * 0.009f, 0, 0), hex, "ong_quan");
+                PL(t, PrimitiveType.Cube, new Vector3(s * 0.0165f, -0.085f - 0.3f, 0), new Vector3(0.002f, 0.4f, 0.004f), "#2A2A2A", I, "duong_ly");
             }
             return;
         }
-        float th = kieu == 1 ? 0.05f : 0.026f, w = kieu == 1 ? 0.36f : kieu == 3 ? 0.30f : 0.34f;
+        float th = kieu == 1 ? 0.04f : 0.022f, w = kieu == 1 ? 0.36f : kieu == 3 ? 0.30f : 0.34f;
         float hT = kieu == 1 ? 0.74f : kieu == 3 ? 0.36f : 0.64f, tay = kieu == 1 ? 0.56f : kieu == 3 ? 0.56f : kieu == 4 ? 0.17f : 0.44f, wTay = kieu == 3 ? 0.045f : 0.055f;
-        PL(t, PrimitiveType.Cube, new Vector3(0, -0.06f - hT / 2, 0), new Vector3(th, hT, w), hex, I, "than_ao");
-        PL(t, PrimitiveType.Cube, new Vector3(0, -0.055f, 0), new Vector3(th + 0.008f, kieu == 3 ? 0.045f : 0.032f, kieu == 3 ? 0.07f : 0.11f), hex, I, "co_ao");
+        float yT = -0.058f;
+        var than = new Vector2[] { new(-0.055f, yT + 0.002f), new(-0.03f, yT - 0.014f), new(0f, yT - 0.02f), new(0.03f, yT - 0.014f), new(0.055f, yT + 0.002f),
+            new(w / 2, yT - 0.032f), new(w / 2 - 0.004f, yT - hT + 0.012f), new(w / 2 - 0.016f, yT - hT), new(-w / 2 + 0.016f, yT - hT), new(-w / 2 + 0.004f, yT - hT + 0.012f), new(-w / 2, yT - 0.032f) };
+        Luoi(t, LocHinhDo.Tam("Than_" + Kh(w, hT), than, th), Vector3.zero, hex, "than_ao");
+        PL(t, PrimitiveType.Cube, new Vector3(0, yT - 0.006f, 0), new Vector3(th + 0.006f, kieu == 3 ? 0.04f : 0.022f, kieu == 3 ? 0.07f : 0.11f), hex, I, "co_ao");
         foreach (var s in new[] { -1f, 1f })
-            PL(t, PrimitiveType.Cube, new Vector3(0, -0.07f - tay / 2, s * (w / 2 + wTay / 2 - 0.004f)), new Vector3(th * 0.8f, tay, wTay), hex, Quaternion.Euler(-s * 2.5f, 0, 0), "tay_ao");
-        if (kieu == 0 || kieu == 1)   // nẹp khuy / khoá kéo chạy giữa mép trước (mép z+)
-            PL(t, PrimitiveType.Cube, new Vector3(0, -0.06f - hT / 2, w / 2 - 0.004f), new Vector3(th + 0.004f, hT * 0.96f, 0.012f), kieu == 1 ? "#B8B0A0" : "#F2F0E8", I, "nep_khuy");
+        {
+            float z0 = s * (w / 2 - 0.006f), yv = yT - 0.03f;
+            Vector2[] tayAo = kieu == 4
+                ? new Vector2[] { new(z0, yv + 0.004f), new(z0 + s * 0.07f, yv - 0.02f), new(z0 + s * 0.082f, yv - tay + 0.01f), new(z0 + s * 0.004f, yv - tay + 0.02f) }
+                : new Vector2[] { new(z0, yv), new(z0 + s * wTay, yv - 0.014f), new(z0 + s * (wTay - 0.009f), yv - tay), new(z0 + s * 0.005f, yv - tay) };
+            if (s < 0) System.Array.Reverse(tayAo);
+            Luoi(t, LocHinhDo.Tam($"Tay_{kieu}_{(s > 0 ? "P" : "T")}_" + Kh(w, tay, wTay), tayAo, th * 0.8f), Vector3.zero, hex, "tay_ao");
+        }
+        if (kieu == 0 || kieu == 1)   // nẹp khuy / khoá kéo chạy giữa mép trước
+            PL(t, PrimitiveType.Cube, new Vector3(0, yT - 0.02f - hT / 2, 0), new Vector3(th + 0.003f, hT * 0.94f, 0.014f), kieu == 1 ? "#B8B0A0" : "#F2F0E8", I, "nep_khuy");
+        if (kieu == 0)   // hàng khuy
+            for (int k = 0; k < 6; k++) PL(t, PrimitiveType.Cylinder, new Vector3(th / 2 + 0.002f, yT - 0.06f - k * hT * 0.15f, 0), new Vector3(0.01f, 0.0012f, 0.01f), "#E8E4D8", Quaternion.Euler(0, 0, 90), "khuy");
         if (kieu == 3)   // áo dài: hai tà trước / sau rủ từ eo, hơi tách nhau
             foreach (var s in new[] { -1f, 1f })
-                PL(t, PrimitiveType.Cube, new Vector3(s * 0.007f, -0.06f - hT - 0.25f, 0), new Vector3(0.012f, 0.5f, 0.27f), hex, Quaternion.Euler(0, 0, s * 1.5f), "ta_ao");
+                PL(t, PrimitiveType.Cube, new Vector3(s * 0.007f, yT - hT - 0.25f, 0), new Vector3(0.01f, 0.5f, 0.27f), hex, Quaternion.Euler(0, 0, s * 1.5f), "ta_ao");
     }
     static void Giay(F f, float x, float y, float z, string hex, float yaw)
     {
@@ -177,8 +202,8 @@ public static class LocDoTrongTu
         {
             var rot = Quaternion.Euler(0, yaw, 0); var off = rot * new Vector3(s * 0.065f, 0, 0);
             Prim(f, PrimitiveType.Cube, new Vector3(x + off.x, y + 0.01f, z + off.z), new Vector3(0.09f, 0.02f, 0.26f), "#2A2A2A", rot, "de_giay");
-            var up = rot * new Vector3(0, 0, -0.04f); Prim(f, PrimitiveType.Cube, new Vector3(x + off.x + up.x, y + 0.055f, z + off.z + up.z), new Vector3(0.085f, 0.07f, 0.17f), hex, rot, "than_giay");
-            var tx = rot * new Vector3(0, 0, 0.07f); Prim(f, PrimitiveType.Cube, new Vector3(x + off.x + tx.x, y + 0.04f, z + off.z + tx.z), new Vector3(0.08f, 0.04f, 0.1f), hex, rot, "mui_giay");
+            var up = rot * new Vector3(0, 0, -0.04f); Prim(f, PrimitiveType.Cube, new Vector3(x + off.x + up.x, y + 0.055f, z + off.z + up.z), new Vector3(0.085f, 0.07f, 0.17f), hex, rot, "than_giay").Mem();
+            var tx = rot * new Vector3(0, 0, 0.07f); Prim(f, PrimitiveType.Cube, new Vector3(x + off.x + tx.x, y + 0.04f, z + off.z + tx.z), new Vector3(0.08f, 0.04f, 0.1f), hex, rot, "mui_giay").Mem();
         }
     }
     // xấp giấy (cream) + dây chun

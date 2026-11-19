@@ -197,7 +197,8 @@ public class LocTay : MonoBehaviour
 
     // Bad đường (c), sáng mùng một: một bàn tay qua cửa ngách cổng, ngửa ra; Khôi đưa cái hũ; tay khép lại, rút ra cùng cái hũ.
     //  cho: chỗ lòng bàn tay thầy (thế giới) · vao: hướng tay thò vào (từ ngoài đường vào sân) · hu: bản sao hình cái hũ (con của khung tay Khôi lúc đưa)
-    public static IEnumerator TayThayNhanHu(Vector3 cho, Vector3 vao, GameObject hu)
+    //  daCho: [19/11] tay đã thò vào và đang chờ sẵn (TayThayCho) — bỏ đoạn thò vào
+    public static IEnumerator TayThayNhanHu(Vector3 cho, Vector3 vao, GameObject hu, bool daCho = false)
     {
         if (!I || !I.tayThay) yield break;
         var k = I.tayThay; var xs = I.xuongThay; var tt = I.ttThay;
@@ -205,8 +206,12 @@ public class LocTay : MonoBehaviour
         var xoay = Quaternion.LookRotation(vao, Vector3.down);         // ngửa bàn tay: mu hướng xuống
         Vector3 ngoai = cho - vao * 0.45f, trong = cho - vao * 0.08f;
         k.gameObject.SetActive(true); DatTT(xs, tt, I.TT("Xin"), I.TT("Xin"), 1);
-        for (float t = 0; t < 1; t += Time.deltaTime / 1.1f) { k.SetPositionAndRotation(Vector3.Lerp(ngoai, trong, Em(t)), xoay); yield return null; }
-        yield return new WaitForSeconds(1.2f);
+        if (daCho) { k.SetPositionAndRotation(trong, xoay); yield return new WaitForSeconds(0.3f); }
+        else
+        {
+            for (float t = 0; t < 1; t += Time.deltaTime / 1.1f) { k.SetPositionAndRotation(Vector3.Lerp(ngoai, trong, Em(t)), xoay); yield return null; }
+            yield return new WaitForSeconds(1.2f);
+        }
         if (hu)   // hai tay Khôi đưa cái hũ tới lòng bàn tay thầy
         {
             var cam = I.transform.parent; hu.SetActive(true);
@@ -228,6 +233,27 @@ public class LocTay : MonoBehaviour
         for (float t = 0; t < 1; t += Time.deltaTime / 0.5f) { DatTT(xs, tt, I.TT("Xin"), I.TT("Cam"), Em(t)); yield return null; }
         yield return new WaitForSeconds(0.5f);
         for (float t = 0; t < 1; t += Time.deltaTime / 1.2f) { k.position = Vector3.Lerp(trong, ngoai - vao * 0.4f, Em(t)); yield return null; }
+        k.gameObject.SetActive(false);
+    }
+
+    // [19/11] cảnh cổng sáng mùng một (v3.3 C6): tay thầy thò vào giữa hai song cổng, ngửa ra rồi đứng chờ (không có hết giờ)
+    public static IEnumerator TayThayCho(Vector3 cho, Vector3 vao)
+    {
+        if (!I || !I.tayThay) yield break;
+        var k = I.tayThay; vao.y = 0; vao.Normalize();
+        var xoay = Quaternion.LookRotation(vao, Vector3.down);
+        Vector3 ngoai = cho - vao * 0.45f, trong = cho - vao * 0.08f;
+        k.gameObject.SetActive(true); DatTT(I.xuongThay, I.ttThay, I.TT("Xin"), I.TT("Xin"), 1);
+        for (float t = 0; t < 1; t += Time.deltaTime / 1.4f) { k.SetPositionAndRotation(Vector3.Lerp(ngoai, trong, Em(t)), xoay); yield return null; }
+        k.SetPositionAndRotation(trong, xoay);
+    }
+    // tay đang chờ rút ra ngoài, không nhận gì (Evil: người của thầy bỏ đi)
+    public static IEnumerator TayThayRut(Vector3 vao)
+    {
+        if (!I || !I.tayThay || !I.tayThay.gameObject.activeSelf) yield break;
+        var k = I.tayThay; vao.y = 0; vao.Normalize();
+        var a = k.position; var b = a - vao * 0.8f;
+        for (float t = 0; t < 1; t += Time.deltaTime / 1.0f) { k.position = Vector3.Lerp(a, b, Em(t)); yield return null; }
         k.gameObject.SetActive(false);
     }
 }

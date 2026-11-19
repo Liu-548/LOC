@@ -211,9 +211,9 @@ public class LocTuKiemDem : MonoBehaviour
                 float a = Time.time; while (Time.time - a < 60f && !LocTui.Co("diem_luu_1") && (LocNhim.dangCanh || LocFirstPerson.khoa)) yield return null;
                 break;
             }
-            case "lay_bat_gao": case "lay_bat_muoi": case "lay_bo_mia": yield return BamThat(V(id.Substring(4)), id.Substring(4)); break;
+            case "lay_mam_dong": case "lay_bat_gao": case "lay_bat_muoi": case "lay_bo_mia": yield return BamThat(V(id.Substring(4)), id.Substring(4)); break;
             case "do_mam":
-                foreach (var m in new[] { "bat_gao", "bat_muoi", "bo_mia" }) if (!LocTui.CoMon(m)) yield return BamThat(V(m), m);
+                foreach (var m in new[] { "mam_dong", "bat_gao", "bat_muoi", "bo_mia" }) if (!LocTui.CoMon(m)) yield return BamThat(V(m), m);
                 break;
             case "bay_mam": yield return BamThat(MG("nl_bay_mam"), "bày mâm (mini game)"); yield return Cho(2); break;
             case "nl_doc_van":

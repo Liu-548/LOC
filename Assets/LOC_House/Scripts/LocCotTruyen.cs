@@ -26,7 +26,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
 
     static readonly string[] tenCong = { "CanhCong_Trai (mở)", "CanhCong_Phai (mở)", "CuaNgachCong (mở)" };
     [Header("v3.3")]
-    public float phutMoiTieng = 6f;          // Đêm 3: đồng hồ quả lắc gõ thêm một giờ sau chừng này phút chơi (TL-24, chốt sau chơi thử)
+    public float phutMoiTieng = 6.35f;          // Đêm 3: đồng hồ quả lắc gõ thêm một giờ sau chừng này phút chơi (TL-24, chốt sau chơi thử)
     public int gioBatDau = 9, gioHet = 12;   // gõ đủ 12 tiếng = sang mùng một → Bad (a)
     LocFirstPerson fp; LocCongTac ctHam; Transform banThoVong, banThoT3, dienThoai, dongHo, cuaHamT; readonly List<GameObject> linhCuu = new(); readonly List<LocDoor> cong = new();
     AudioSource amReo, amGo; AudioClip cReo, cGo, cRe, cTut; bool dangReo, nhacMay; float tDongHo; int gio;
@@ -451,7 +451,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         Dem3V34();
         if (LocTui.Co("doc:sach_gia_le") && !LocTui.Co("diem_luu_2") && !LocTui.Mo) DiemLuu("diem_luu_2");
         if (gio == 0) { gio = 9; for (int g = 10; g <= gioHet; g++) if (LocTui.Co("gio" + g)) gio = g; if (gio == 9) StartCoroutine(Go(9)); }
-        if (LocFirstPerson.khoa || LocMenu.DangChe || LocNhim.dangCanh || gio >= gioHet) return;
+        if (LocFirstPerson.khoa || LocMenu.DangChe || LocNhim.dangCanh || dangKet || gio >= gioHet) return;   // [19/11] cảnh cổng sáng mùng một thả khoá: đồng hồ không đếm tiếp
         if ((tDongHo += Time.deltaTime) < phutMoiTieng * 60f) return;
         tDongHo = 0; gio++; LocTui.Dat("gio" + gio); StartCoroutine(Go(gio));
         if (gio >= gioHet) StartCoroutine(BadA());

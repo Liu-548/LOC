@@ -1343,7 +1343,7 @@ public static partial class LocHouseBuilder
             s.transform.SetParent(cur, false);
             s.transform.position = p + Vector3.up * (0.08f + (h - 0.05f - 0.08f) / 2);
             s.transform.localScale = new Vector3(0.014f, h - 0.05f - 0.08f, 0.014f);
-            s.GetComponent<Renderer>().sharedMaterial = Sat;
+            s.GetComponent<Renderer>().sharedMaterial = Sat; LocKhoiBo.Bo(s);
         }
         void Thanh(string nm, float dy, float w, float th, Material m)
         {
@@ -1449,7 +1449,7 @@ public static partial class LocHouseBuilder
         g.name = n; g.transform.SetParent(p, false);
         g.transform.localPosition = pos; g.transform.localScale = size;
         g.GetComponent<Renderer>().sharedMaterial = m;
-        return g;
+        return LocKhoiBo.Bo(g);   // [19/11] bo cạnh
     }
 
     // dải phẳng dày th nối hai điểm a→b (trục dài theo a→b, bề ngang width nằm theo trục còn lại)
@@ -1532,6 +1532,7 @@ public static partial class LocHouseBuilder
     // mắc áo đứng: đế tròn + cột gỗ + hai tầng móc đồng (mô hình .glb cũ không có UV nên texture bị kéo sọc)
     static void MacAoDungMoi(float x, float z, float y)
     {
+        if (FindModel("MacAoDung_Go")) { A("MacAoDung_Go", x, z, y, 0); return; }   // [19/11] model .glb mới (tiện cột, 4 chân cong, móc đồng, mũ cối)
         var p = new GameObject("MacAoDung").transform; p.SetParent(cur, false); p.position = new Vector3(x, y, z);
         Mark(p.gameObject, LocProp.Kieu.San);
         var go = MT("M_MacAo_Go", "D_go.png", 1f, 1f, "#5A3B22");
@@ -1563,6 +1564,7 @@ public static partial class LocHouseBuilder
     // quạt cây (mặt quạt hướng +Z cục bộ): đế đĩa xanh, cột, đầu quạt có lồng khung + 3 cánh — bản .glb cũ chỉ có một đĩa đặc thay cho lồng
     static void QuatCayMoi(float x, float z, float y, float yaw)
     {
+        if (FindModel("QuatCayDung_Moi")) { A("QuatCayDung_Moi", x, z, y, yaw); return; }   // [19/11] model .glb mới (lồng nan thép, 3 cánh, ống lồng)
         var p = new GameObject("QuatCayDung").transform; p.SetParent(cur, false); p.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(0, yaw, 0));
         Mark(p.gameObject, LocProp.Kieu.San);
         var xanh = M("M_Quat_De", "#1F5A34"); var than = M("M_Quat_Than", "#8C9296"); var lgQ = M("M_Quat_Long", "#5F6468"); var canh = M("M_Quat_Canh", "#C9D3D8");
