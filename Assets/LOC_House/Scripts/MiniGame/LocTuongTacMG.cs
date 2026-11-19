@@ -36,6 +36,7 @@ public class LocTuongTacMG : LocTuongTac
     public UnityEvent khiXong;
     public bool lapLai;                    // làm được nhiều lần (ráp chén mỗi đêm)
     public bool xong;
+    public static int soLanXong;   // [19/11] đếm số lần xong (mọi mini game) cho nút gợi ý
 
     [Header("[22/10] Điều kiện cờ + cảnh hé lộ")]
     public bool truocHoangLoan;            // [v3.3 TL-25] việc nhà: chỉ mở trước đoạn hoảng loạn Đêm 2
@@ -88,6 +89,7 @@ public class LocTuongTacMG : LocTuongTac
 
     public void HoanThanh()
     {
+        soLanXong++;   // [19/11] nút [H] gợi ý: xong mini game = có tiến triển
         if (!lapLai) xong = true;
         if (loai != Loai.Nhat)
         {

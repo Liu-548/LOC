@@ -54,6 +54,7 @@ public class LocFirstPerson : MonoBehaviour
     //  Giữ Enter 0,8 s → boQua: mọi chỗ chờ thoại trả về ngay = tua tới hết đoạn (cờ cốt truyện ở cuối đoạn vẫn được đặt). Hết thoại 0,6 s thì tự nhả.
     //  Độc thoại nội tâm (LocTui.Noi) không tính là hội thoại. Xe buýt mở đầu có cách bỏ qua riêng (LocXeBuyt).
     static float thoaiDen, giuEnter; public static bool boQua;
+    public static bool tuTua;   // [19/11] tự kiểm theo đêm: tự tua mọi hội thoại (như giữ Enter)
     public static void DangNoi() => thoaiDen = Time.time + 0.6f;
     public static bool DangHoiThoai => Time.time < thoaiDen || (LocCotTruyen.I && LocCotTruyen.I.DangDoanBoQua);
     public static System.Collections.IEnumerator ChoThoai(float giay)
@@ -97,7 +98,7 @@ public class LocFirstPerson : MonoBehaviour
         // [1/11] ngoài menu / mini game không bao giờ hiện con trỏ hệ thống (đọc sổ thu chi từng hiện con trỏ)
         if (!LocMenu.DangChe && LocMiniGame.hienTai == null) { Cursor.visible = false; if (LocTui.Mo && Application.isFocused) Cursor.lockState = CursorLockMode.Locked; }
         goiY = "";
-        if (DangHoiThoai && !LocMenu.DangChe) { giuEnter = GiuBoQua(k) ? giuEnter + Time.deltaTime : 0; if (giuEnter >= 0.8f) { boQua = true; phuDeHet = Time.time; } }
+        if (DangHoiThoai && !LocMenu.DangChe) { giuEnter = GiuBoQua(k) ? giuEnter + Time.deltaTime : 0; if (giuEnter >= 0.8f || tuTua) { boQua = true; phuDeHet = Time.time; } }
         else { boQua = false; giuEnter = 0; }
         if (khoa || LocTui.Mo || LocXeBuyt.dangChay) return;   // [25/10] trên xe buýt mở đầu: LocXeBuyt tự lo nhìn
 

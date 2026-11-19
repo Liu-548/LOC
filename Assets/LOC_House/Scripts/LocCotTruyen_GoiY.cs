@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // [14/11] Gợi ý theo bảng dữ liệu — KHÔNG CÒN PHÍM H: Khôi tự nói ra khi người chơi mắc lâu (xem GoiYChuDong).
 //  · Mỗi mục: id, đêm, thứ tự trong đêm (số nhỏ = việc chặn sớm hơn), bắt buộc hay tuỳ chọn, mo() = đã mở khoá, xong() = đã làm,
@@ -54,6 +55,11 @@ public partial class LocCotTruyen
         { "d1_cua_ham",     "Cửa sắt ở giếng trời bị khoá. Chìa có lẽ bố cất trong két sắt phòng bố mẹ" },
         { "tim_giay_me",    "Két sắt bị khoá. Bố hay quên mã — mẹ chắc có ghi lại. Tìm trong đồ của mẹ" },
         { "tim_manh",       "Mã két là năm anh Phong ra đời. Tìm 4 con số mẹ giấu ({n}/4)" },
+        // [19/11] bốn số làm theo thứ tự nào cũng được — gợi ý đi lần lượt 1 → 4
+        { "so_1",           "Số thứ nhất: kẹp trong sổ thu chi 2002 — tủ hồ sơ phòng làm việc ({n}/4)" },
+        { "so_2",           "Số thứ hai: hộc bàn học phòng Khôi ({n}/4)" },
+        { "so_3",           "Số thứ ba: dưới khay trà bàn nước phòng khách ({n}/4)" },
+        { "so_4",           "Số cuối: đầu giường Nhím, dưới vỉ thuốc ({n}/4)" },
         { "ghep_ma",        "Nhập mã vào két sắt: ghép 4 số theo thứ tự" },
         { "d1_tim_cua",     "Chùm chìa này mở cửa nào? Tìm chỗ có khoá treo" },
         { "d1_lay_chia",    "Lấy đồ trong két sắt" },
@@ -67,7 +73,10 @@ public partial class LocCotTruyen
         { "d2_goi_khong_loi", "Nghe điện thoại bàn ở phòng khách" },
         { "d2_doc_so",      "Đọc hết cuốn sổ của bố (lấy trong két)" },
         { "goi_thay",       "Gọi cho ông thầy — số ghi ở bìa sau cuốn sổ" },
+        { "lay_keo",        "Lấy lọ keo trong quầy cửa hàng" },
+        { "lay_chen_3",     "Lấy cái chén thứ ba trên phòng thờ tầng 3" },
         { "dan_chen",       "Ông thầy dặn: dán lại hai cái chén vỡ dưới hầm" },
+        { "lay_chao",       "Lấy bát cháo trên bàn ăn dưới bếp" },
         { "cung_chao",      "Ông thầy dặn: cúng một bát cháo dưới hầm" },
         { "d2_giu_huong",   "Giữ hương ở bàn thờ không tắt" },
         { "di_ngu",         "Về phòng mình đi ngủ" },
@@ -77,6 +86,9 @@ public partial class LocCotTruyen
         { "d3_bat_den",     "Bật đèn hầm ở đầu cầu thang" },
         { "he_hu",          "Xuống hầm xem cái hũ dưới gầm bàn thờ" },
         { "do_mam",         "Gom đủ đồ cúng cho mâm dưới hầm" },
+        { "lay_bat_gao",    "Lấy bát gạo (chỗ linh cữu)" },
+        { "lay_bat_muoi",   "Lấy bát muối (chỗ linh cữu)" },
+        { "lay_bo_mia",     "Lấy bó mía dưới bếp" },
         { "bay_mam",        "Bày mâm cúng dưới hầm theo lời thầy" },
         { "nl_doc_van",     "Đọc bài khấn trước bàn thờ dưới hầm" },
         { "giu_nhang",      "Thắp nhang và giữ cho nhang cháy hết" },
@@ -86,6 +98,26 @@ public partial class LocCotTruyen
 
     void Muc(string id, int dem, int thuTu, System.Func<bool> mo, System.Func<bool> xong, params string[] bac)
         => bangGoiY.Add(new MucGoiY { id = id, dem = dem, thuTu = thuTu, mo = mo, xong = xong, bac = bac });
+    // [19/11] việc tuỳ chọn (mini game dọn dẹp…): chỉ gợi ý khi hết việc bắt buộc đang mở
+    void MucTuy(string id, int dem, int thuTu, System.Func<bool> mo, System.Func<bool> xong, params string[] bac)
+        => bangGoiY.Add(new MucGoiY { id = id, dem = dem, thuTu = thuTu, mo = mo, xong = xong, bac = bac, batBuoc = false });
+    readonly Dictionary<string, string> nvThem = new();   // dòng nhiệm vụ của mục dựng lúc chạy (mini game)
+    public IEnumerable<(string id, int dem, int thuTu, bool batBuoc)> DanhSachViec()   // tự kiểm / walkthrough đọc
+    { if (bangGoiY == null) DungBangGoiY(); foreach (var m in bangGoiY) yield return (m.id, m.dem, m.thuTu, m.batBuoc); }
+    public string MucGoiYDangMo() { var m = MucDangMo(); return m != null ? m.id : null; }
+    public bool ViecXong(string id) { if (bangGoiY == null) DungBangGoiY(); var m = bangGoiY.Find(x => x.id == id); try { return m != null && m.xong(); } catch { return false; } }
+    static string TenPhong(Transform t)
+    {
+        for (; t; t = t.parent)
+            switch (t.name)
+            {
+                case "PhongKhach": return "phòng khách"; case "Bep": return "bếp"; case "PhongBoMe": return "phòng bố mẹ";
+                case "PhongKhoi": return "phòng mình"; case "PhongNhim": return "phòng con bé"; case "GocLamViec": return "phòng làm việc của bố";
+                case "PhongTho": return "phòng thờ"; case "SanPhoi": return "sân phơi"; case "Tiem": case "CuaHang": return "cửa hàng";
+                case "Tang_1": return "tầng một"; case "Tang_2": return "tầng hai"; case "Tang_3": return "tầng ba";
+            }
+        return "trong nhà";
+    }
 
     void DungBangGoiY()
     {
@@ -93,36 +125,44 @@ public partial class LocCotTruyen
         if (cuaHamT) { cuaHamD = cuaHamT.GetComponentInChildren<LocDoor>(true); if (!cuaHamD) cuaHamD = cuaHamT.GetComponentInParent<LocDoor>(); }
 
         // ── Đêm 1
-        Muc("d1_thap_huong", 1, 10, () => true, () => LocTui.Co("thap_huong"),
+        Muc("d1_thap_huong", 1, 100, () => true, () => LocTui.Co("thap_huong"),
             "Về tới nhà rồi mà chưa thắp cho bố mẹ nén nào.", "Bàn thờ dựng ngoài phòng khách, trước linh cữu.", "Đứng cho ngay ngắn trước bàn thờ. Đứng lệch thì thắp gì.");
-        Muc("d1_tham_nhim", 1, 20, () => LocTui.Co("thap_huong"), () => DaTham(1),
+        Muc("d1_tham_nhim", 1, 200, () => LocTui.Co("thap_huong"), () => DaTham(1),
             "Con bé ốm từ hôm qua. Chưa lên xem nó.", "Phòng nó trên tầng hai.", "Khăn trên trán chắc khô rồi. Chậu nước để cạnh giường.");
         // [14/11] KHÁM PHÁ TRƯỚC, NHIỆM VỤ SAU: thăm em xong chỉ có "đi một vòng nhà"; tự thấy cửa sắt (ThayCuaHam) / tự thử két mới mở nhiệm vụ
-        Muc("d1_kham_pha", 1, 25, () => DaTham(1) && LocTui.Co("go_ham") && !ThayCuaHam && !LocTui.Co("thu_ket") && !CoChia(), () => ThayCuaHam || LocTui.Co("thu_ket") || CoChia(),
+        Muc("d1_kham_pha", 1, 250, () => DaTham(1) && LocTui.Co("go_ham") && !ThayCuaHam && !LocTui.Co("thu_ket") && !CoChia(), () => ThayCuaHam || LocTui.Co("thu_ket") || CoChia(),
             "Tiếng sắt. Như ai đập cửa.", "Hình như từ phía sau bếp.", "Giếng trời sau bếp... Hồi bé bố cấm ra đấy chơi.");
         // (tiếng đập vọng từ hầm khi xuống tầng 1 gần giếng trời — LocCotTruyen_ManhMa.Dem1ManhMa)
-        Muc("d1_cua_ham", 1, 30, () => ThayCuaHam && !LocTui.Co("thu_ket") && !CoChia(), () => CuaHamMo || LocTui.Co("thu_ket") || CoChia(),
+        Muc("d1_cua_ham", 1, 300, () => ThayCuaHam && !LocTui.Co("thu_ket") && !CoChia(), () => CuaHamMo || LocTui.Co("thu_ket") || CoChia(),
             "Chìa gì quan trọng bố cũng khóa vào két.", "Cái két sắt trong phòng bố mẹ.", "Phòng bố mẹ trên tầng hai. Két đứng ở góc cửa sổ.");
         // [14/11] mã két = năm sinh anh Phong, mẹ giấu 4 số ở 4 chỗ (LocCotTruyen_ManhMa.cs)
-        Muc("tim_giay_me", 1, 30, () => LocTui.Co("thu_ket") && !LocTui.Co("doc:giay_ket") && SoManh() < 4 && !LocTui.Co("ket_mo"), () => LocTui.Co("doc:giay_ket") || SoManh() >= 4 || LocTui.Co("ket_mo"),
+        Muc("tim_giay_me", 1, 305, () => LocTui.Co("thu_ket") && !LocTui.Co("doc:giay_ket") && SoManh() < 4 && !LocTui.Co("ket_mo"), () => LocTui.Co("doc:giay_ket") || SoManh() >= 4 || LocTui.Co("ket_mo"),
             "Mẹ cẩn thận lắm. Cái gì cũng ghi.", "Đồ của mẹ... ngay trong phòng này.", "Bàn trang điểm của mẹ.");
-        Muc("tim_manh", 1, 31, () => LocTui.Co("doc:giay_ket") && SoManh() < 4 && !LocTui.Co("ket_mo"), () => SoManh() >= 4 || LocTui.Co("ket_mo"),
-            "Bốn chỗ còn giữ hơi anh Phong.", "Sổ thu chi của mẹ. Bàn học của mình. Bàn nước. Chỗ con Nhím ngủ.", "Sổ thu chi trong tủ hồ sơ phòng bố. Hộc bàn học phòng mình. Khay trà phòng khách. Đầu giường con bé.");
-        Muc("ghep_ma", 1, 32, () => SoManh() >= 4 && !LocTui.Co("ket_mo"), () => LocTui.Co("ket_mo"),
+        // [19/11] bốn số: làm theo thứ tự nào cũng được, gợi ý đi lần lượt số 1 → 4 (thứ tự 311–314)
+        System.Func<bool> canSo = () => LocTui.Co("doc:giay_ket") && !LocTui.Co("ket_mo");
+        Muc("so_1", 1, 311, canSo, () => LocTui.Co("thay_so_1") || LocTui.CoMon("manh_ma_1") || LocTui.Co("ket_mo"),
+            "Chỗ mẹ ghi khoản để riêng cho anh Phong.", "Sổ thu chi của mẹ.", "Sổ thu chi 2002 trong tủ hồ sơ phòng làm việc của bố. Đọc hết sổ.");
+        Muc("so_2", 1, 312, canSo, () => LocTui.CoMon("manh_ma_2") || LocTui.Co("ket_mo"),
+            "Cái bàn hai anh em ngồi học chung.", "Bàn học trong phòng mình.", "Kéo hộc bàn học phòng mình ra.");
+        Muc("so_3", 1, 313, canSo, () => LocTui.CoMon("manh_ma_3") || LocTui.Co("ket_mo"),
+            "Chỗ bố rót thêm chén trà mỗi sáng.", "Bàn nước phòng khách.", "Dưới khay trà trên bàn nước.");
+        Muc("so_4", 1, 314, canSo, () => LocTui.CoMon("manh_ma_4") || LocTui.Co("ket_mo"),
+            "Chỗ con Nhím ngủ.", "Đầu giường con bé.", "Dưới vỉ thuốc trên tủ đầu giường con bé.");
+        Muc("ghep_ma", 1, 320, () => SoManh() >= 4 && !LocTui.Co("ket_mo"), () => LocTui.Co("ket_mo"),
             "Đủ bốn số rồi.", "Một, chín, tám, không.", "Năm anh Phong ra đời. Gõ vào két.");
-        Muc("d1_lay_chia", 1, 33, () => LocTui.Co("ket_mo"), () => CoChia() || CuaHamMo,
+        Muc("d1_lay_chia", 1, 330, () => LocTui.Co("ket_mo"), () => CoChia() || CuaHamMo,
             "Két mở rồi.", "Trong ấy có chùm chìa lạ.", "Chùm chìa với cái khóa treo to. Chắc là của cái cửa kia.");
-        Muc("d1_tim_cua", 1, 34, () => CoChia() && !ThayCuaHam, () => ThayCuaHam || CuaHamMo,
+        Muc("d1_tim_cua", 1, 340, () => CoChia() && !ThayCuaHam, () => ThayCuaHam || CuaHamMo,
             "Chùm chìa lạ với cái khóa treo to. Khóa cái gì đây.", "Trong nhà có chỗ nào khóa treo đâu nhỉ.", "Giếng trời sau bếp... hình như có cái cửa sắt.");
-        Muc("d1_mo_cua_ham", 1, 35, () => CoChia() && ThayCuaHam, () => CuaHamMo,
+        Muc("d1_mo_cua_ham", 1, 350, () => CoChia() && ThayCuaHam, () => CuaHamMo,
             "Có chìa rồi. Thử cái cửa sắt xem.", "Cửa ở giếng trời, sau bếp.", "Bức tường bên trái giếng trời.");
-        Muc("d1_bat_den", 1, 36, () => CuaHamMo && !LocTui.Co("d1_xuong_ham"), () => DenHamBat || LocTui.Co("d1_xuong_ham"),
+        Muc("d1_bat_den", 1, 360, () => CuaHamMo && !LocTui.Co("d1_xuong_ham"), () => DenHamBat || LocTui.Co("d1_xuong_ham"),
             "Dưới đấy tối om.", "Đi mò thế này thì thấy gì. Phải có cái công tắc.", "Đầu cầu thang, chỗ có chữ viết trên tường.");
-        Muc("d1_xuong_ham", 1, 37, () => CuaHamMo && DenHamBat, () => LocTui.Co("d1_xuong_ham"),
+        Muc("d1_xuong_ham", 1, 370, () => CuaHamMo && DenHamBat, () => LocTui.Co("d1_xuong_ham"),
             "Đèn sáng rồi. Xuống xem có gì.", "Xuống hẳn dưới hầm.", "Xuống tận cuối thang.");
-        Muc("d1_giu_huong", 1, 40, () => ChoGiuHuong(1), () => LocTui.Co("giu_huong_1"),
+        Muc("d1_giu_huong", 1, 400, () => ChoGiuHuong(1), () => LocTui.Co("giu_huong_1"),
             "Hương trên linh cữu chắc tàn rồi.", "Bác dặn đêm nay đừng để tắt hương.", "Thắp nén mới ở bàn thờ dưới nhà. Đứng cho ngay.");
-        Muc("d1_di_ngu", 1, 50, () => LocTui.Co("giu_huong_1"), () => false,
+        Muc("d1_di_ngu", 1, 500, () => LocTui.Co("giu_huong_1"), () => false,
             "Muộn rồi. Đi nằm thôi.", "Về phòng mình.", "Phòng mình cạnh phòng con bé.");
 
         // ── Đêm 2
@@ -134,9 +174,15 @@ public partial class LocCotTruyen
             "Bố hay ghi chép. Chắc phải có cuốn sổ nào đấy.", "Cuốn sổ lấy trong két hôm qua.", "Đọc cho hết. Tới tận bìa sau.");
         Muc("goi_thay", 2, 40, () => CoGoiThay && LocNhim.daHoangLoan, () => LocTui.Co("goi_thay"),
             "Bố có ghi số ông thầy.", "Bìa sau cuốn sổ.", "Điện thoại dưới phòng khách.");
+        Muc("lay_keo", 2, 48, () => LocTui.Co("goi_thay") && mgDanChen && vpKeo, () => LocTui.CoMon("lo_keo") || LocTui.Co("dan_chen"),
+            "Dán chén thì phải có keo.", "Cửa hàng nhà mình có bán keo.", "Trong quầy cửa hàng, tầng một.");
+        Muc("lay_chen_3", 2, 49, () => LocTui.Co("goi_thay") && mgDanChen && vpChen3, () => LocTui.CoMon("chen_3") || LocTui.Co("dan_chen"),
+            "Ông ấy bảo còn cái chén thứ ba.", "Chén của anh Phong.", "Trên phòng thờ tầng ba.");
         Muc("dan_chen", 2, 50, () => LocTui.Co("goi_thay") && mgDanChen && vpKeo && vpChen3, () => LocTui.Co("dan_chen"),
             "Ông ấy bảo dán hai cái chén dưới hầm.", "Keo thì cửa hàng nhà mình có bán, trong quầy.", "Còn cái chén trên phòng thờ tầng ba.");
-        Muc("cung_chao", 2, 51, () => LocTui.Co("goi_thay") && vpChao && choDatChao, () => LocTui.Co("cung_chao"),
+        Muc("lay_chao", 2, 51, () => LocTui.Co("goi_thay") && vpChao && choDatChao, () => LocTui.CoMon("bat_chao") || LocTui.Co("cung_chao"),
+            "Còn bát cháo.", "Bác nấu cháo cho con bé từ chiều.", "Trên bàn ăn dưới bếp.");
+        Muc("cung_chao", 2, 52, () => LocTui.Co("goi_thay") && vpChao && choDatChao, () => LocTui.Co("cung_chao"),
             "Còn bát cháo.", "Bác để cháo trên bàn ăn dưới bếp.", "Bưng xuống bàn thờ dưới hầm.");
         Muc("d2_giu_huong", 2, 60, () => ChoGiuHuong(2), () => LocTui.Co("giu_huong_2"),
             "Hương sắp tàn.", "Đêm nay vẫn phải giữ hương.", "Bàn thờ dưới nhà. Đứng cho ngay.");
@@ -152,6 +198,13 @@ public partial class LocCotTruyen
             "Dưới hầm tối lắm.", "Bật đèn lên rồi hẵng xuống.", "Công tắc ở đầu cầu thang.");
         Muc("he_hu", 3, 30, () => !KhoaHeHu, () => LocMa.huDaHe,
             "Cái hũ dưới hầm.", "Mẹ dặn đừng động vào. Nhưng phải xem trong ấy có gì.", "Xuống hầm, ngồi xuống trước gầm bàn thờ.");
+        // [19/11] từng món mâm cúng (thứ tự nào cũng được; gợi ý gạo → muối → mía)
+        Muc("lay_bat_gao", 3, 37, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bat_gao"), () => LocTui.CoMon("bat_gao") || LocTui.Co("nl_bay_mam"),
+            "Mâm còn thiếu gạo.", "Gạo để chỗ linh cữu.", "Bát gạo cạnh chỗ đặt linh cữu, phòng khách.");
+        Muc("lay_bat_muoi", 3, 38, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bat_muoi"), () => LocTui.CoMon("bat_muoi") || LocTui.Co("nl_bay_mam"),
+            "Mâm còn thiếu muối.", "Muối để chỗ linh cữu.", "Bát muối cạnh bát gạo, phòng khách.");
+        Muc("lay_bo_mia", 3, 39, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bo_mia"), () => LocTui.CoMon("bo_mia") || LocTui.Co("nl_bay_mam"),
+            "Mâm còn thiếu mía.", "Mía người ta mua cho đám.", "Bó mía để dưới bếp.");
         Muc("do_mam", 3, 40, () => mgBayMam && LocMa.huDaHe, () => DuDoMam || LocTui.Co("nl_bay_mam"),
             "Mâm cúng còn thiếu đồ.", "Gạo với muối để chỗ linh cữu.", "Mía người ta mua cho đám, để dưới bếp.");
         Muc("bay_mam", 3, 41, () => mgBayMam && LocMa.huDaHe && DuDoMam, () => LocTui.Co("nl_bay_mam"),
@@ -162,6 +215,21 @@ public partial class LocCotTruyen
             "Còn nén nhang.", "Thắp lên rồi giữ cho nó cháy hết.", "Gió lùa thì che lại. Đừng buông tay.");
         Muc("chon_hu", 3, 70, () => LocHuCot.ChoChon, () => LocTui.Co("da_chon_hu"),
             "Còn cái hũ.", "Ông thầy bảo niêm lại. Sách của mẹ thì nói khác.", "Nhốt lại cho yên nhà, hay để người ta đi. Ai đúng?");
+
+        // [19/11] mini game tuỳ chọn (dọn bàn nước, xếp hồ sơ, rút quần áo…): mỗi đêm nó mở một mục tuỳ chọn, xếp sau mọi việc bắt buộc
+        int iMG = 0;
+        foreach (var t in FindObjectsByType<LocTuongTacMG>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (!t || t.loai != LocTuongTacMG.Loai.MoMiniGame || string.IsNullOrEmpty(t.id) || !t.id.StartsWith("mg_")) continue;
+            var tt = t; string ten = t.ten ?? "việc vặt", cho = TenPhong(t.transform); iMG++;
+            for (int d = Mathf.Max(1, t.demTu); d <= Mathf.Min(3, t.demDen); d++)
+            {
+                int dd = d;
+                MucTuy(t.id + "_d" + d, d, 900 + iMG, () => tt && tt.HienDuoc && LocMa.dem == dd, () => !tt || tt.xong,
+                    "Nhà cửa bừa quá. Làm chút việc cho khuây.", "Còn " + ten + ".", ten + " — " + cho + ".");
+                nvThem[t.id + "_d" + d] = "(Tuỳ chọn) " + ten + " — " + cho;
+            }
+        }
     }
     bool CoChia() => LocTui.Co("chia_ham") || LocTui.CoMon("chia_ham");
 
@@ -214,6 +282,7 @@ public partial class LocCotTruyen
         }
         daNhacMatDien = false;
         KiemKhamPha();
+        CapNhatNutH();
         if (!goiYChuDong) return;
 
         tMac += Time.deltaTime;
@@ -244,10 +313,11 @@ public partial class LocCotTruyen
     // BẢNG NHIỆM VỤ góc trên trái: tiêu đề · nhiệm vụ (chữ thẳng, rõ) · câu Khôi vừa tự nhủ (nghiêng, mờ)
     void OnGUI()
     {
+        VeNutH();
         if (!hienMucTieu || string.IsNullOrEmpty(mucTieuChu) || mucDau == null) return;
         if (LocFirstPerson.khoa || LocTui.Mo || LocMenu.DangChe || dangCanh || dangKet || LocNhim.dangCanh) return;
         if (LocMa.dem == 3 && LocMa.MatDien) return;
-        NV.TryGetValue(mucTieuId ?? "", out string nv);
+        if (!NV.TryGetValue(mucTieuId ?? "", out string nv)) nvThem.TryGetValue(mucTieuId ?? "", out nv);
         if (nv != null && nv.Contains("{n}")) nv = nv.Replace("{n}", SoManh().ToString());
         // trong phòng em: đang chờ thay khăn → nói rõ bước tiếp theo
         if ((mucTieuId == "d1_tham_nhim" || mucTieuId == "d2_tham_nhim") && LocNhim.I && LocNhim.I.ChoThay) nv = "Thay khăn cho Nhím — tới chậu nước cạnh giường";
@@ -276,6 +346,60 @@ public partial class LocCotTruyen
         GUI.color = new Color(1, 1, 1, moi);
         GUI.Label(new Rect(x + pad, y + pad * 0.8f + hT, w - 2 * pad, hN), gNV, sNV);
         if (hG > 0) GUI.Label(new Rect(x + pad, y + pad * 0.8f + hT + hN + 6 * k, w - 2 * pad, hG), gNghi, sNghi);
+        GUI.color = Color.white;
+    }
+
+    // ═════ [19/11] NÚT [H] GỢI Ý — hiện khi 60 s (chỉ tính lúc tự do đi lại) không xong được việc nào trong bảng / mini game nào.
+    //  Bấm H → Khôi nói câu gợi ý bậc tiếp theo của việc đang mở có ưu tiên cao nhất (việc làm tự do vẫn có thứ tự ưu tiên trong bảng).
+    //  Bấm xong thì nút ẩn, đếm lại 60 s. Lời Khôi tự nói (GoiYChuDong) và bảng nhiệm vụ vẫn giữ như cũ.
+    [Header("Nút [H] gợi ý")]
+    public float giayHienNutH = 60f;
+    float tKhongTienTrien; int diemTruoc = -1; bool hienNutH; float tNutHien;
+    static readonly GUIContent gcNutH = new("[H]  Gợi ý");
+    public bool NutHDangHien => hienNutH;
+    int DiemTienTrien()
+    {
+        int n = LocTuongTacMG.soLanXong;
+        foreach (var m in bangGoiY) { try { if (m.xong()) n++; } catch { } }
+        return n;
+    }
+    void CapNhatNutH()
+    {
+        if (bangGoiY == null) DungBangGoiY();
+        tKhongTienTrien += Time.deltaTime;
+        if (Time.frameCount % 15 == 0)
+        {
+            int d = DiemTienTrien();
+            if (d != diemTruoc) { diemTruoc = d; tKhongTienTrien = 0f; hienNutH = false; }
+        }
+        if (!hienNutH && tKhongTienTrien >= giayHienNutH && MucDangMo() != null) { hienNutH = true; tNutHien = Time.unscaledTime; }
+        var k = Keyboard.current;
+        if (hienNutH && k != null && k.hKey.wasPressedThisFrame) BamNutH();
+    }
+    public void BamNutH()   // tự kiểm gọi thẳng
+    {
+        var m = MucDangMo();
+        if (m != null)
+        {
+            bacGoiY.TryGetValue(m.id, out int c);
+            NoiGoiY(m, c);
+            mucDau = m.id; tMac = 0f;
+        }
+        hienNutH = false; tKhongTienTrien = 0f;
+    }
+    void VeNutH()
+    {
+        if (!hienNutH || LocFirstPerson.khoa || LocTui.Mo || LocMenu.DangChe || dangCanh || dangKet || LocNhim.dangCanh) return;
+        if (Event.current.type != EventType.Repaint) return;
+        float k = Screen.height / 1080f, a = Mathf.Clamp01((Time.unscaledTime - tNutHien) / 0.6f);
+        float nhay = 0.75f + 0.25f * Mathf.Sin((Time.unscaledTime - tNutHien) * 3f);
+        var st = LocKieuChu.Lay("nut.h", LocMenu.FontChu(0), Mathf.RoundToInt(24 * k), FontStyle.Normal, TextAnchor.MiddleCenter, new Color(0.95f, 0.93f, 0.88f));
+        var gc = gcNutH;
+        float w = st.CalcSize(gc).x + 36 * k, h = 46 * k;
+        var r = new Rect(Screen.width - w - 34 * k, Screen.height - h - 150 * k, w, h);   // trên thanh túi đồ góc dưới
+        GUI.color = new Color(0, 0, 0, 0.6f * a); GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = new Color(0.86f, 0.70f, 0.42f, a * nhay); GUI.DrawTexture(new Rect(r.x, r.y, 3 * k, r.height), Texture2D.whiteTexture);
+        GUI.color = new Color(1, 1, 1, a); GUI.Label(r, gc, st);
         GUI.color = Color.white;
     }
 }

@@ -91,6 +91,39 @@ public class LocNhim : MonoBehaviour
         player = fp ? fp.transform : null;
         cam = fp && fp.cam ? fp.cam : Camera.main ? Camera.main.transform : null;
         if (anim) anim.applyRootMotion = false;
+        TaoChoNoi();
+    }
+
+    // [19/11] hội thoại thăm em KHÔNG tự chạy khi bước vào phòng nữa (trước: vào phòng + nhìn về phía em trong 3,4 m là bắt đầu,
+    //  người chơi bị đứng yên ngay ở cửa, chưa kịp nhìn em). Giờ: lại gần, nhìn vào em → "[E] Nói chuyện với Nhím" → mới bắt đầu.
+    LocVatTam choNoi; BoxCollider choNoiBC;
+    void TaoChoNoi()
+    {
+        var g = new GameObject("CHO_NoiChuyenNhim");
+        choNoiBC = g.AddComponent<BoxCollider>(); choNoiBC.size = new Vector3(0.5f, 0.5f, 0.5f);
+        choNoi = g.AddComponent<LocVatTam>();
+        choNoi.goiY = () => CoTheNoi() ? "[E] Nói chuyện với Nhím" : "";
+        choNoi.bam = NoiChuyen;
+        DatChoNoi();
+    }
+    // hộp bấm phủ thân em (da) — đi theo tư thế nằm / ngồi
+    void DatChoNoi()
+    {
+        if (!choNoi) return;
+        Bounds b = da ? da.bounds : new Bounds(head ? head.position : transform.position, Vector3.one * 0.5f);
+        if (head) b.Encapsulate(new Bounds(head.position, Vector3.one * 0.3f));
+        choNoi.transform.SetPositionAndRotation(b.center, Quaternion.identity);
+        choNoiBC.size = b.size + Vector3.one * 0.06f;
+    }
+    public bool CoTheNoi()
+    {
+        int d = Mathf.Clamp(LocMa.dem, 1, 3);
+        return !dangCanh && !dangThoai && NguoiTrongPhong() && !daTham[d] && !LocTui.Co("tham_" + d) && !(d == 3 && LocMa.huDaHe);
+    }
+    public void NoiChuyen()
+    {
+        if (!CoTheNoi()) return;
+        coTham = StartCoroutine(Tham(Mathf.Clamp(LocMa.dem, 1, 3)));
     }
 
     // ───────── chỗ đặt + trạng thái theo đêm
@@ -145,8 +178,8 @@ public class LocNhim : MonoBehaviour
         {
             int d = Mathf.Clamp(LocMa.dem, 1, 3);
             if (vao && LocTui.Co("tham_" + d)) daTham[d] = true;   // [13/11] scene nạp lại: cờ túi còn, cờ tĩnh mất
-            if (vao && !daTham[d] && !(d == 3 && LocMa.huDaHe) && DangNhinEm(3.4f, 40f)) coTham = StartCoroutine(Tham(d));
-            else if (vao && !trongPhong && daTham[d] && !daQuayLai[d]) coQuay = StartCoroutine(QuayLai(d));
+            // [19/11] thăm em: bắt đầu bằng [E] Nói chuyện với Nhím (choNoi), không tự chạy khi bước vào phòng
+            if (vao && !trongPhong && daTham[d] && !daQuayLai[d]) coQuay = StartCoroutine(QuayLai(d));
             // ngủ: trở mình, ho (Đêm 2–3)
             if (!thuc && d >= 2)
             {
@@ -155,6 +188,7 @@ public class LocNhim : MonoBehaviour
             }
         }
         trongPhong = vao;
+        DatChoNoi();
         if (amTho) amTho.mute = dangCanhKhongTho || (!dangCanh && !NguoiTrongPhong() && (!cua || !cua.DangMo || !player || Vector3.Distance(player.position, cua.transform.position) > 2.5f));   // [1/11] tiếng thở chỉ nghe trong phòng / sát cửa đang mở (trước nghe xuyên tường, xuyên sàn)
         // không lấp ló trong lúc thoại/cảnh (kịch bản 6.3)
         if (dangThoai || dangCanh) { LocMa.tamDung = true; toiDat = true; } else if (toiDat) { LocMa.tamDung = false; toiDat = false; }
@@ -237,7 +271,7 @@ public class LocNhim : MonoBehaviour
             LocFirstPerson.PhuDe(s, d, nghieng); Ghi("thoại  " + s);
             if (ai == "NHÍM") noiHet = Time.time + d * 0.8f;
             float t = 0; bool dut = false;
-            while (t < d && !LocFirstPerson.boQua) { if (!dangCanh && !NguoiTrongPhong()) { dut = true; break; } LocFirstPerson.DangNoi(); t += Time.deltaTime; yield return null; if (LocFirstPerson.BamTiep()) break; }   // [3/11] hội thoại: đứng yên, giữ Enter tua
+            while (t < d && !LocFirstPerson.boQua) { if (!dangCanh && !NguoiTrongPhong()) { dut = true; break; } if (!khongKhoa) LocFirstPerson.DangNoi(); t += Time.deltaTime; yield return null; if (LocFirstPerson.BamTiep()) break; }   // [3/11] hội thoại: đứng yên, giữ Enter tua
             if (!dut) break;
             LocFirstPerson.PhuDe("", 0.01f); noiHet = 0;   // đi ra giữa chừng: dừng, vào lại thì nói lại dòng này
         }
@@ -305,7 +339,7 @@ public class LocNhim : MonoBehaviour
     {
         daQuayLai[d] = true;
         if (d == 3) yield break;   // Đêm 3: không nói, chỉ thở nhanh
-        dangThoai = true;
+        dangThoai = true; khongKhoa = true;   // [19/11] câu em nói khi anh quay lại phòng: chỉ là một câu, không bắt người chơi đứng yên
         yield return new WaitForSeconds(1.4f);
         if (NguoiTrongPhong())
         {
@@ -313,8 +347,9 @@ public class LocNhim : MonoBehaviour
             else yield return Noi("NHÍM", "...Anh Khôi ơi. Bật đèn cho em.", 1.3f);
             tHe = 0;
         }
-        dangThoai = false;
+        dangThoai = false; khongKhoa = false;
     }
+    bool khongKhoa;
 
     // [v3.3] lần duy nhất Khôi vỡ: ra tới hành lang, khép cửa, khoá ~5 s, thở nghẹn, camera cúi xuống nền gạch. Không chữ.
     IEnumerator KhoiVo()

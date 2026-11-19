@@ -144,7 +144,7 @@ public class LocChoiThu : MonoBehaviour
         Toi(n.choCuaNgoai, n.choCuaTrong + Vector3.up * 1.4f); yield return Cho(0.5f);
         var cuaN = n.cua; G("cửa phòng Nhím đang " + (cuaN && cuaN.DangMo ? "mở" : "đóng") + (cuaN && cuaN.khoa ? " (khoá)" : ""));
         if (cuaN && !cuaN.DangMo) cuaN.Mo(); yield return Cho(1);
-        Toi(n.choCuaTrong + Vector3.right * 0.6f, n.head.position); yield return Cho(1.5f); yield return Chup("nhim_d1_vao");
+        Toi(n.choCuaTrong + Vector3.right * 0.6f, n.head.position); yield return Cho(1.5f); G("[19/11] trước khi bấm: gợi ý \"" + (n.CoTheNoi() ? "[E] Nói chuyện với Nhím" : "-") + "\" · đã thoại: " + (LocFirstPerson.DangHoiThoai ? "CÓ (sai, phải chờ E)" : "chưa")); n.NoiChuyen(); yield return Cho(1.5f); yield return Chup("nhim_d1_vao");
         yield return ChoDen(() => n.ChoThay, 40, "tới bước thay khăn");
         n.ThayKhan(); yield return Cho(3); yield return Chup("thay_khan_d1");
         yield return ChoDen(() => LocNhim.daTham[1], 30, "thăm Đêm 1 xong");
@@ -191,7 +191,7 @@ public class LocChoiThu : MonoBehaviour
         Toi(n.choCuaNgoai + Vector3.left * 0.4f, n.choCuaNgoai + Vector3.right * 2f + Vector3.up * 1.4f);
         int lo0 = LocMa.soLanLapLo; yield return Cho(25); G($"25 s ở hành lang T2 trước hoảng loạn: lấp ló {LocMa.soLanLapLo - lo0} lần (phải 0)");
         if (n.cua && !n.cua.DangMo) n.cua.Mo(); yield return Cho(1);
-        Toi(n.choCuaTrong + Vector3.right * 0.6f, n.head.position); yield return Cho(1.5f); yield return Chup("nhim_d2");
+        Toi(n.choCuaTrong + Vector3.right * 0.6f, n.head.position); yield return Cho(1.5f); G("[19/11] trước khi bấm: gợi ý \"" + (n.CoTheNoi() ? "[E] Nói chuyện với Nhím" : "-") + "\" · đã thoại: " + (LocFirstPerson.DangHoiThoai ? "CÓ (sai, phải chờ E)" : "chưa")); n.NoiChuyen(); yield return Cho(1.5f); yield return Chup("nhim_d2");
         yield return ChoDen(() => n.ChoThay, 30, "Đêm 2 tới bước thay khăn"); n.ThayKhan();
         yield return ChoDen(() => LocNhim.daTham[2], 40, "thăm Đêm 2 xong");
         G("mini game rút quần áo trước hoảng loạn: " + (MG("mg_quan_ao")?.HienDuoc == true ? "mở" : "KHOÁ/không có"));
@@ -258,7 +258,7 @@ public class LocChoiThu : MonoBehaviour
         G("kiện hàng / lời nhắn mẹ / hai tờ giấy gói: " + (V("kien_hang") || V("loi_nhan_me") ? "có" : "CHƯA (placeholder)"));
         var n = LocNhim.I;
         Toi(n.choCuaNgoai, n.choCuaTrong + Vector3.up * 1.4f); if (n.cua && !n.cua.DangMo) n.cua.Mo(); yield return Cho(1);
-        Toi(n.choCuaTrong + Vector3.right * 0.6f, n.head.position); yield return Cho(1.5f); yield return Chup("nhim_d3");
+        Toi(n.choCuaTrong + Vector3.right * 0.6f, n.head.position); yield return Cho(1.5f); G("[19/11] trước khi bấm: gợi ý \"" + (n.CoTheNoi() ? "[E] Nói chuyện với Nhím" : "-") + "\" · đã thoại: " + (LocFirstPerson.DangHoiThoai ? "CÓ (sai, phải chờ E)" : "chưa")); n.NoiChuyen(); yield return Cho(1.5f); yield return Chup("nhim_d3");
         yield return ChoDen(() => LocNhim.daTham[3], 60, "thăm Đêm 3 xong");
 
         Muc("ĐÊM 3 — HÉ HŨ → PHÒNG NHÍM");
