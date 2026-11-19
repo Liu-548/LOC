@@ -131,6 +131,7 @@ public static partial class LocHouseBuilder
         Nhim();   // [5/10] em gái Nhím: model + thoại + cơ chế (LocHouseBuilder_Nhim)
         Di();     // [21/10] người dì (người họ hàng Đêm 1): model low-poly + đi ra cổng (LocHouseBuilder_Di)
         Tay();    // [29/10] tay Khôi góc nhìn thứ nhất + tay thầy Đồng (LocHouseBuilder_Tay)
+        Sua1911();   // [19/11] vật quá nhỏ theo bài Tự kiểm Đêm 1/2/3 → to lên (LocHouseBuilder_Sua1911) — trước GamePlay để hộp va chạm theo cỡ mới
         GamePlay();   // [6/10] túi đồ, món nhặt/đọc, két khoá số, cửa hầm khoá (LocHouseBuilder_GamePlay)
         try { LocMiniGameBuilder.DungVaoScene(); }   // [21/10] mini game — lỗi ở đây không được chặn việc lưu scene
         catch (System.Exception e) { Debug.LogException(e); }

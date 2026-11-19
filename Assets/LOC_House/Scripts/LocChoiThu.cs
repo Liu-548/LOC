@@ -157,7 +157,7 @@ public class LocChoiThu : MonoBehaviour
         var cuaHam = T("CuaSatHam (mở)").GetComponent<LocDoor>();
         Toi(new Vector3(1.1f, 0.05f, 18.5f), cuaHam.transform.position + Vector3.up * 1.2f); yield return Cho(4);
         yield return Chup("truoc_cua_ham"); G($"cửa hầm: khoá={cuaHam.khoa} cần {cuaHam.canVatPham}");
-        cuaHam.Bam(); yield return Cho(1.5f); G("cửa hầm mở: " + cuaHam.DangMo);
+        cuaHam.Bam(); yield return ChoDen(() => cuaHam.DangMo, 12, "cửa hầm mở (chờ hoạt cảnh tra chìa)"); yield return Cho(0.5f); G("cửa hầm mở: " + cuaHam.DangMo);   // [19/11] chờ hết hoạt cảnh tra chìa (có từ 1/11) thay vì 1,5 s cố định
         var ctHam = T("CongTac_Ham").GetComponent<LocCongTac>();
         Toi(new Vector3(-0.6f, 0.05f, 18.1f), ctHam.transform.position); yield return Cho(0.6f); yield return Chup("hop_thang_bat_dien");
         ctHam.Dat(true); yield return Cho(0.3f);
