@@ -31,6 +31,7 @@ public class LocDi : MonoBehaviour
             banChan = l.ToArray(); cuaToi = GetComponentsInChildren<Collider>(true);
         }
         NamTayIK();
+        NhinNguoiChoi();
         if (banChan.Length == 0) return;
         float thap = float.MaxValue; foreach (var b in banChan) if (b) thap = Mathf.Min(thap, b.position.y);
         var goc = transform.position + Vector3.up * 0.6f;
@@ -50,12 +51,52 @@ public class LocDi : MonoBehaviour
 
     void Clip(string ten, float fade = 0.3f) { if (anim && clip != ten) { clip = ten; anim.CrossFadeInFixedTime(ten, fade); } }
 
+    // [19/11] quay người có tăng/giảm tốc (SmoothDampAngle) thay vì xoay đều như kim đồng hồ
+    float quayV;
     void Quay(Vector3 toi, float doMoiGiay)
     {
         var d = toi - transform.position; d.y = 0; if (d.sqrMagnitude < 1e-4f) return;
-        var muon = Quaternion.Euler(0, Vector3.SignedAngle(huong0, d, Vector3.up), 0);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, muon, doMoiGiay * Time.deltaTime);
+        float muon = Vector3.SignedAngle(huong0, d, Vector3.up);
+        float y = Mathf.SmoothDampAngle(transform.eulerAngles.y, muon, ref quayV, 0.28f, doMoiGiay);
+        transform.rotation = Quaternion.Euler(0, y, 0);
     }
+
+    // [19/11] đầu bác quay về phía Khôi trước rồi người mới xoay theo (cổ 40% · đầu 60%), có trễ; chớp nháy nhìn đi chỗ khác một lúc khi đứng chờ lâu
+    Transform dauB, coB; float nhinYaw, nhinYawV, nhinPitch, nhinPitchV, nhinW, liecDen, liecSau = 4f, liecGoc;
+    void NhinNguoiChoi()
+    {
+        if (!dauB) foreach (var t in GetComponentsInChildren<Transform>(true)) { if (t.name == "Head") dauB = t; if (t.name == "Neck") coB = t; }
+        if (!dauB) return;
+        var cam = Camera.main;
+        bool muon = cam && !dangDi && (dangNoi || (cam.transform.position - transform.position).sqrMagnitude < 4.5f * 4.5f);
+        nhinW = Mathf.MoveTowards(nhinW, muon ? 1f : 0f, Time.deltaTime * 1.8f);
+        if (nhinW <= 0.001f) return;
+        var mat = transform.rotation * huong0; mat.y = 0;
+        var toi = cam.transform.position - dauB.position;
+        float yaw = Mathf.Clamp(Vector3.SignedAngle(mat, new Vector3(toi.x, 0, toi.z), Vector3.up), -60f, 60f);
+        float pitch = Mathf.Clamp(-Mathf.Atan2(toi.y, new Vector2(toi.x, toi.z).magnitude) * Mathf.Rad2Deg, -20f, 25f);
+        if (!dangNoi && Time.time > liecSau) { liecDen = Time.time + Random.Range(1.2f, 2.5f); liecSau = liecDen + Random.Range(4f, 9f); liecGoc = Random.Range(-35f, 35f); }
+        if (!dangNoi && Time.time < liecDen) { yaw = Mathf.Clamp(yaw + liecGoc, -60f, 60f); pitch += 8f; }   // nhìn xuống / đi chỗ khác một lúc (nhà có tang)
+        nhinYaw = Mathf.SmoothDampAngle(nhinYaw, yaw, ref nhinYawV, 0.3f);
+        nhinPitch = Mathf.SmoothDamp(nhinPitch, pitch, ref nhinPitchV, 0.3f);
+        float w = Mathf.SmoothStep(0, 1, nhinW);
+        var phai = Vector3.Cross(Vector3.up, mat).normalized;
+        if (coB) coB.rotation = Quaternion.AngleAxis(nhinPitch * 0.4f * w, phai) * Quaternion.AngleAxis(nhinYaw * 0.4f * w, Vector3.up) * coB.rotation;
+        dauB.rotation = Quaternion.AngleAxis(nhinPitch * 0.6f * w, phai) * Quaternion.AngleAxis(nhinYaw * 0.6f * w, Vector3.up) * dauB.rotation;
+    }
+
+    // [19/11] đi: tăng tốc từ đứng yên, chậm lại trước khi dừng, cắt góc ở khúc quanh; nhịp bước khớp tốc độ (đỡ trượt chân)
+    float tocHt;
+    void Buoc(Vector3 dich, float tocMax, bool chamLai)
+    {
+        var p0 = transform.position;
+        float con = new Vector2(dich.x - p0.x, dich.z - p0.z).magnitude;
+        float muon = chamLai ? Mathf.Min(tocMax, 0.25f + con * 1.4f) : tocMax;
+        tocHt = Mathf.MoveTowards(tocHt, muon, Time.deltaTime * (muon > tocHt ? 1.6f : 2.4f));
+        transform.position = Vector3.MoveTowards(p0, new Vector3(dich.x, p0.y, dich.z), tocHt * Time.deltaTime);   // độ cao do LateUpdate bám sàn
+        if (anim) anim.speed = Mathf.Clamp(tocHt / Mathf.Max(0.1f, tocDoDi), 0.35f, 1.15f);
+    }
+    void DungBuoc() { tocHt = 0; if (anim) anim.speed = 1f; }
 
     void Update()
     {
@@ -74,13 +115,14 @@ public class LocDi : MonoBehaviour
         {
             var d = nc.position - transform.position; d.y = 0;
             if (d.magnitude < 0.62f) break;
-            Quay(nc.position, 300f);
-            transform.position = Vector3.MoveTowards(transform.position, new Vector3(nc.position.x, transform.position.y, nc.position.z), tocDoDi * 0.8f * Time.deltaTime);
+            Quay(nc.position, 200f);
+            var dich = nc.position - d.normalized * 0.6f;
+            Buoc(dich, tocDoDi * 0.8f, true);
             yield return null;
         }
-        dangDi = false; Clip("Dung_Noi", 0.3f);
+        DungBuoc(); dangDi = false; Clip("Dung_Noi", 0.35f);
     }
-    public void DungLai() { dangDi = false; dangNoi = false; Clip("Dung_Cho", 0.3f); }   // bị bỏ qua giữa lúc bước tới
+    public void DungLai() { DungBuoc(); dangDi = false; dangNoi = false; Clip("Dung_Cho", 0.3f); }   // bị bỏ qua giữa lúc bước tới
     System.Func<Vector3> namToi; float namW; Transform vaiR, khuyuR, coTayR;
     public void NamTay(System.Func<Vector3> toi) { if (toi != null) namToi = toi; namBat = toi != null; }
     bool namBat;
@@ -120,17 +162,18 @@ public class LocDi : MonoBehaviour
         dangDi = true; dangNoi = false;
         var col = GetComponent<Collider>(); if (col) col.enabled = false;
         // quay về phía cửa trước rồi mới bước
-        for (float t = 0; t < 0.6f; t += Time.deltaTime) { Quay(duongVe[0], 240f); yield return null; }
-        Clip("Di_Bo", 0.25f);
+        for (float t = 0; t < 0.8f; t += Time.deltaTime) { Quay(duongVe[0], 200f); yield return null; }
+        Clip("Di_Bo", 0.35f); tocHt = 0.2f;
         for (int i = 0; i < duongVe.Length; i++)
         {
             if (i == diemCong) foreach (var n in tenCong) GameObject.Find(n)?.GetComponent<LocDoor>()?.DatNgay(true);
             var dich = duongVe[i];
-            while (new Vector2(dich.x - transform.position.x, dich.z - transform.position.z).sqrMagnitude > 0.04f)
+            bool cuoi = i == duongVe.Length - 1;
+            float catGoc = cuoi || i == diemCong || i == diemCong + 1 ? 0.2f : 0.45f;   // qua cổng thì đi sát điểm, chỗ khác cắt góc cho mềm
+            while (new Vector2(dich.x - transform.position.x, dich.z - transform.position.z).sqrMagnitude > catGoc * catGoc)
             {
-                Quay(dich, 300f);
-                var p0 = transform.position;   // đi theo mặt phẳng, độ cao do LateUpdate bám sàn
-                transform.position = Vector3.MoveTowards(p0, new Vector3(dich.x, p0.y, dich.z), tocDoDi * Time.deltaTime);
+                Quay(dich, 220f);
+                Buoc(dich, tocDoDi, cuoi);
                 if (i > diemCong + 0 && Khuat()) { XongVe(); yield break; }
                 yield return null;
             }

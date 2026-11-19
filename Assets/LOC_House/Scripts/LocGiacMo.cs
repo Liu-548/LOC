@@ -591,10 +591,14 @@ public class LocGiacMo : MonoBehaviour
         var t = Tiep(s);
         var chan = GOC + Tam(s) + Phai(t) * x;
         fp.transform.SetPositionAndRotation(chan, Quaternion.LookRotation(t));
-        float bob = v > 0.5f ? Mathf.Abs(Mathf.Sin(s * 1.9f)) * 0.045f * (v / tocChay) * LocFirstPerson.lac : 0f;   // theo cài đặt "lắc camera" (0 = tắt)
-        var lac = rung > 0 ? Random.insideUnitSphere * rung * 0.05f : Vector3.zero;
-        cam.localPosition = new Vector3(0, matCao + bob - 0.02f, 0) + lac;
-        cam.localRotation = Quaternion.Euler(pitch + (rung > 0 ? Random.Range(-1f, 1f) * rung * 3f : 0), yawLech, (x - lanDich) * 4f);
+        // [19/11] chạy: lên xuống theo sin² (mượt, không gãy góc) + lắc ngang và nghiêng đầu theo từng bước · rung khi trúng đòn bằng nhiễu mượt thay vì ngẫu nhiên mỗi khung (đỡ giật hình)
+        float chay = v > 0.5f ? (v / tocChay) * LocFirstPerson.lac : 0f, sb = Mathf.Sin(s * 1.9f);
+        float bob = sb * sb * 0.045f * chay, ngang = Mathf.Sin(s * 0.95f) * 0.012f * chay;
+        float tr = Time.time * 22f;
+        var lac = rung > 0 ? new Vector3(Mathf.PerlinNoise(tr, 0.1f) - 0.5f, Mathf.PerlinNoise(0.7f, tr) - 0.5f, 0) * rung * 0.1f : Vector3.zero;
+        float lacXoay = rung > 0 ? (Mathf.PerlinNoise(tr, 3.3f) - 0.5f) * rung * 6f : 0f;
+        cam.localPosition = new Vector3(ngang, matCao + bob - 0.02f, 0) + lac;
+        cam.localRotation = Quaternion.Euler(pitch + lacXoay, yawLech, (x - lanDich) * 4f + Mathf.Sin(s * 0.95f) * 0.6f * chay);
         if (rung > 0) rung = Mathf.Max(0, rung - Time.deltaTime * 1.6f);
         if (toiChop > 0) toiChop = Mathf.Max(0, toiChop - Time.deltaTime);
         if (denTruoc) denTruoc.transform.position = chan + t * 3.2f + Vector3.up * 2.1f;

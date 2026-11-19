@@ -18,7 +18,7 @@ public class LocTay : MonoBehaviour
     bool banPhai, banTrai;
     public static bool Ban => I && (I.banPhai || I.banTrai);
 
-    const float VAO = 0.3f, RA = 0.3f;
+    const float VAO = 0.36f, RA = 0.34f;
 
     void Awake()
     {
@@ -54,6 +54,10 @@ public class LocTay : MonoBehaviour
     }
 
     // một tay: vào → giữ (đích có thể đổi theo khung hình) → ra. dich == null: giữ nguyên chỗ cuối.
+    // [19/11] cho tự nhiên hơn:
+    //  · vào: đi theo đường cong (nhấc lên, hơi co về rồi mới vươn ra), chậm dần và hơi vượt đích ~2% rồi dừng — như tay người thật
+    //  · ngón khép trễ hơn cổ tay (bàn tay mở trước, chạm tới nơi mới nắm) · lúc rút: ngón thả lỏng trước, tay tăng tốc dần ra khỏi khung
+    //  · lúc giữ: bám đích có quán tính (camera quay thì tay trôi theo chứ không dính cứng) + run rất nhẹ
     IEnumerator Lam(bool laTrai, System.Func<(Vector3, Quaternion)> dich, string tuThe, float giu, System.Func<float, Vector3> lac = null, System.Func<bool> thoi = null)
     {
         var k = laTrai ? trai : phai; var xs = laTrai ? xuongTrai : xuongPhai; var tt = laTrai ? ttTrai : ttPhai;
@@ -61,29 +65,46 @@ public class LocTay : MonoBehaviour
         if (laTrai) banTrai = true; else banPhai = true;
         int a = TT("Tha"), b = TT(tuThe);
         var (p0, r0) = NgoaiKhung(laTrai);
+        float seed = (Time.frameCount * 0.6180339f) % 50f, vao = VAO * (0.92f + 0.18f * Mathf.PerlinNoise(seed, 7.7f));   // hai tay bắt đầu cùng khung → cùng nhịp, cùng run (chắp tay không tách nhau)
+        var cong = new Vector3(laTrai ? -0.015f : 0.015f, 0.05f, -0.035f);   // độ cong đường vào (hệ camera)
         k.gameObject.SetActive(true);
-        for (float t = 0; t < 1; t += Time.deltaTime / VAO)
+        Vector3 pc = p0; Quaternion rc = r0;
+        for (float t = 0; ; t += Time.deltaTime / vao)
         {
-            var (p, r) = dich(); float e = Em(t);
-            k.localPosition = Vector3.Lerp(p0, p, e); k.localRotation = Quaternion.Slerp(r0, r, e); DatTT(xs, tt, a, b, e);
+            float u = Mathf.Clamp01(t);
+            var (p, r) = dich(); float e = Vao(u), en = Em(Mathf.Clamp01((u - 0.3f) / 0.7f));
+            pc = Vector3.LerpUnclamped(p0, p, e) + cong * Mathf.Sin(Mathf.PI * Mathf.Clamp01(e));
+            rc = Quaternion.SlerpUnclamped(r0, r, e);
+            k.localPosition = pc; k.localRotation = rc; DatTT(xs, tt, a, b, en);
+            if (u >= 1f) break;
             yield return null;
         }
+        yield return null;
         for (float t = 0; thoi != null ? !thoi() : t < giu; t += Time.deltaTime)   // thoi: giữ tới khi điều kiện đúng
         {
             var (p, r) = dich();
-            k.localPosition = p + (lac != null ? lac(t) : Vector3.zero); k.localRotation = r; DatTT(xs, tt, a, b, 1);
+            float f = 1f - Mathf.Exp(-14f * Time.deltaTime);
+            pc = Vector3.Lerp(pc, p, f); rc = Quaternion.Slerp(rc, r, f);
+            float n = Time.time * 1.7f + seed;
+            var run = new Vector3(Mathf.PerlinNoise(n, 0.1f) - 0.5f, Mathf.PerlinNoise(0.3f, n) - 0.5f, 0) * 0.004f;
+            var xoay = Quaternion.Euler((Mathf.PerlinNoise(n, 2.2f) - 0.5f) * 1.4f, (Mathf.PerlinNoise(3.1f, n) - 0.5f) * 1.4f, 0);
+            k.localPosition = pc + run + (lac != null ? lac(t) : Vector3.zero); k.localRotation = rc * xoay; DatTT(xs, tt, a, b, 1);
             yield return null;
         }
         Vector3 p1 = k.localPosition; Quaternion r1 = k.localRotation;
         for (float t = 0; t < 1; t += Time.deltaTime / RA)
         {
-            float e = Em(t);
-            k.localPosition = Vector3.Lerp(p1, p0, e); k.localRotation = Quaternion.Slerp(r1, r0, e); DatTT(xs, tt, b, a, e);
+            float e = Ra(t), en = Em(Mathf.Clamp01(t / 0.55f));
+            k.localPosition = Vector3.Lerp(p1, p0, e) + cong * 0.6f * Mathf.Sin(Mathf.PI * e);
+            k.localRotation = Quaternion.Slerp(r1, r0, e); DatTT(xs, tt, b, a, en);
             yield return null;
         }
         k.gameObject.SetActive(false);
         if (laTrai) banTrai = false; else banPhai = false;
     }
+    // vào: chậm dần, vượt đích nhẹ rồi về (easeOutBack nhỏ) · ra: chậm lúc đầu rồi nhanh dần
+    static float Vao(float t) { const float c = 0.7f; float u = t - 1f; return 1f + (c + 1f) * u * u * u + c * u * u; }
+    static float Ra(float t) => t * t * (2.2f - 1.2f * t);
 
     // ───── API cho các cảnh
     // bấm E bình thường (cửa, công tắc, nhặt đồ…): tay phải với tới chỗ tia nhìn trúng rồi rút về. Đang bận cảnh khác thì thôi.

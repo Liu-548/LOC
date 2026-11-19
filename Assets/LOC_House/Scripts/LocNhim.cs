@@ -57,6 +57,9 @@ public class LocNhim : MonoBehaviour
     Vector3 faceLocal, eyeLocalL, eyeLocalR;
     int iNham = -1, iHe = -1, iMieng = -1, iCuoi = -1, iNhau = -1, iChat = -1;
     Material[] chauGoc;
+    // [19/11] tự nhiên hơn: đầu quay theo Khôi có trễ (mắt đi trước, đầu theo sau) · mắt liếc nhỏ thỉnh thoảng · quay đầu mạnh thì chớp
+    //  gật khi nói theo nhịp ngẫu nhiên thay vì sin đều · miệng mở theo âm tiết (nhiễu) thay vì nhịp đều
+    float dauA, dauAV, noiW, tiepLiec; Vector2 liec;
     string dbg = ""; float dbgHet;
 
     void Awake()
@@ -227,10 +230,11 @@ public class LocNhim : MonoBehaviour
         }
         float k = 1 - Mathf.Exp(-9f * dt);
         // chớp: sập ngay; nhắm nghỉ: khép từ từ (~0,4 s); mở lại: chậm như người mệt
-        float tocNham = chop > 0 ? 1 : nghi > bsNham ? 1 - Mathf.Exp(-5f * dt) : bsNham > tNham + 1 && Time.time < nghiHet + 1.5f ? 1 - Mathf.Exp(-3f * dt) : k * 0.6f;
+        float tocNham = chop > 0 ? 1 - Mathf.Exp(-45f * dt) : nghi > bsNham ? 1 - Mathf.Exp(-5f * dt) : bsNham > tNham + 1 && Time.time < nghiHet + 1.5f ? 1 - Mathf.Exp(-3f * dt) : k * 0.6f;
         bsNham = Mathf.Lerp(bsNham, Mathf.Max(tNham, chop, nghi), tocNham);
         bsHe = Mathf.Lerp(bsHe, tHe, k); bsCuoi = Mathf.Lerp(bsCuoi, tCuoi, k); bsNhau = Mathf.Lerp(bsNhau, tNhau, k); bsChat = Mathf.Lerp(bsChat, tChat, k);
-        float mieng = Time.time < noiHet ? 14f + 22f * Mathf.Abs(Mathf.Sin(Time.time * 10.5f)) * Mathf.PerlinNoise(Time.time * 3f, 0.3f) : 0f;
+        float am9 = Time.time * 8.5f, amTiet = Mathf.PerlinNoise(am9, 0.3f) * 0.65f + Mathf.PerlinNoise(am9 * 2.1f, 1.7f) * 0.35f;
+        float mieng = Time.time < noiHet ? Mathf.Clamp((amTiet - 0.28f) * 75f, 3f, 40f) : 0f;
         bsMieng = Mathf.Lerp(bsMieng, mieng, 1 - Mathf.Exp(-20f * dt));
         if (da)
         {
@@ -246,8 +250,11 @@ public class LocNhim : MonoBehaviour
             var ax = (head.position - (head.parent ? head.parent.position : transform.position)).normalized;
             float a = Vector3.SignedAngle(Vector3.ProjectOnPlane(f, ax), Vector3.ProjectOnPlane(to, ax), ax);
             a = Mathf.Clamp(a, -gocNhin, gocNhin);
-            float gat = Time.time < noiHet ? Mathf.Sin(Time.time * 6.3f) * 2.2f : 0f;   // gật khẽ khi nói
-            head.rotation = Quaternion.AngleAxis(a * nhinW * Mathf.SmoothStep(0, 1, nhinW), ax) * head.rotation;
+            if (Mathf.Abs(a - dauA) > 18f && thuc && Time.time > chopHet + 0.4f) chopHet = Time.time + 0.14f;   // quay đầu xa thì chớp mắt (như người thật)
+            dauA = Mathf.SmoothDamp(dauA, a, ref dauAV, Muc >= 3 ? 0.55f : 0.4f);   // sốt nặng thì quay đầu chậm hơn
+            noiW = Mathf.MoveTowards(noiW, Time.time < noiHet ? 1f : 0f, dt * 3f);
+            float gat = noiW * (Mathf.PerlinNoise(Time.time * 2.3f, 5.1f) - 0.45f) * 4.5f;   // gật khẽ khi nói, nhịp không đều
+            head.rotation = Quaternion.AngleAxis(dauA * nhinW * Mathf.SmoothStep(0, 1, nhinW), ax) * head.rotation;
             if (gat != 0) head.rotation = Quaternion.AngleAxis(gat * nhinW, Vector3.Cross(Vector3.up, f).normalized) * head.rotation;
             foreach (var (e, loc) in new[] { (eyeL, eyeLocalL), (eyeR, eyeLocalR) })
             {
@@ -255,7 +262,9 @@ public class LocNhim : MonoBehaviour
                 var ef = e.TransformDirection(loc); var et = (cam.position - e.position).normalized;
                 var qe = Quaternion.FromToRotation(ef, et); qe.ToAngleAxis(out float ae, out Vector3 axe); if (ae > 180) ae -= 360;
                 e.rotation = Quaternion.AngleAxis(Mathf.Clamp(ae, -22, 22) * nhinW, axe) * e.rotation;
+                e.rotation = Quaternion.Euler(liec.y * nhinW, liec.x * nhinW, 0) * e.rotation;
             }
+            if (Time.time > tiepLiec) { liec = Random.insideUnitCircle * 2.2f; tiepLiec = Time.time + Random.Range(0.7f, 2.6f); }   // mắt liếc nhỏ, nhảy nhanh (saccade)
         }
     }
 

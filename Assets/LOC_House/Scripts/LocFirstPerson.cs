@@ -16,6 +16,8 @@ public class LocFirstPerson : MonoBehaviour
     // [22/10] lắc camera theo bước chân (kịch bản D1: "lắc rất nhẹ"). 0 = tắt · 1 = nhẹ · 1,8 = vừa — đặt từ Cài đặt
     public static float lac = 1f;
     float pha, lacW;
+    // [19/11] chuyển động tự nhiên hơn: tăng/giảm tốc khi đi, ngồi/đứng mượt, nhún khi tiếp đất, thở nhẹ khi đứng yên, nghiêng đầu rất nhẹ theo bước
+    Vector3 vNgang; float camYV, dip, dipV, roll; bool chamDatTruoc = true;
     string goiY = "";   // dòng gợi ý "[E] ..." khi đang nhìn cửa/công tắc
     // [27/10 chơi thử] nhảy (Space) · tự cúi đầu khi phía trước vướng đầu mà thân lọt (gầm thang hầm, mép sàn lên gác) · chấm giữa màn hình
     public float nhayCao = 0.45f, cuiCao = 1.2f;
@@ -75,7 +77,7 @@ public class LocFirstPerson : MonoBehaviour
         if (dp.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(dp, Vector3.up);
         pitch = Mathf.Clamp(-Mathf.Atan2(d.y, dp.magnitude) * Mathf.Rad2Deg, -85, 85);
         if (cam) cam.localEulerAngles = new Vector3(pitch, 0, 0);
-        vy = 0;
+        vy = 0; vNgang = Vector3.zero; dip = dipV = 0;
     }
 
     int buocTruoc;
@@ -111,7 +113,7 @@ public class LocFirstPerson : MonoBehaviour
         TuCui((transform.forward * f0 + transform.right * r0).normalized);
         float cao = ngoi ? matNgoi + 0.1f : tuCui ? cuiCao : ccCao;
         cc.height = cao; cc.center = new Vector3(ccTam.x, ccTam.y - (ccCao - cao) / 2f, ccTam.z);   // giữ nguyên đáy
-        camY = Mathf.MoveTowards(camY, ngoi ? matNgoi : tuCui ? cuiCao - 0.12f : matDung, Time.deltaTime * (tuCui ? 3.5f : 2.6f));
+        camY = Mathf.SmoothDamp(camY, ngoi ? matNgoi : tuCui ? cuiCao - 0.12f : matDung, ref camYV, tuCui ? 0.12f : 0.2f);
         cam.localPosition = new Vector3(cam.localPosition.x, camY, cam.localPosition.z);
 
         if (Cursor.lockState == CursorLockMode.Locked)
@@ -155,9 +157,17 @@ public class LocFirstPerson : MonoBehaviour
         float f = dungYen ? 0 : (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
         float r = dungYen ? 0 : (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
         var mv = (transform.forward * f + transform.right * r).normalized * speed * (ngoi ? 0.5f : k.leftShiftKey.isPressed ? 1.8f : 1f);
+        // [19/11] không đổi vận tốc tức thì: ~0,2 s để đạt tốc độ, dừng hơi trễ hơn một chút (quán tính thân người)
+        vNgang = Vector3.Lerp(vNgang, mv, 1f - Mathf.Exp(-(mv.sqrMagnitude > vNgang.sqrMagnitude ? 11f : 9f) * Time.deltaTime));
+        mv = vNgang;
         if (cc.isGrounded) vy = !ngoi && !tuCui && !dungYen && k.spaceKey.wasPressedThisFrame ? Mathf.Sqrt(2f * -Physics.gravity.y * nhayCao) : -1f;   // [27/10] Space nhảy (không nhảy khi ngồi/cúi)
         else { if (vy > 0 && (cc.collisionFlags & CollisionFlags.Above) != 0) vy = 0; vy += Physics.gravity.y * Time.deltaTime; }   // đụng trần thì rơi xuống ngay
+        float vyTruoc = vy;
         cc.Move((mv + Vector3.up * vy) * Time.deltaTime);
+        bool chamDat = cc.isGrounded;
+        if (chamDat && !chamDatTruoc && vyTruoc < -2f) dipV -= Mathf.Clamp(-vyTruoc * 0.09f, 0f, 0.5f);   // tiếp đất: đầu nhún xuống rồi bật lại
+        chamDatTruoc = chamDat;
+        dipV += (-dip * 160f - dipV * 18f) * Time.deltaTime; dip += dipV * Time.deltaTime;   // lò xo tắt dần
 
         // lắc: pha chạy theo quãng đường thật đi được (đâm tường thì không lắc), ~1,9 bước/giây khi đi thường
         float v = new Vector2(cc.velocity.x, cc.velocity.z).magnitude;
@@ -166,7 +176,11 @@ public class LocFirstPerson : MonoBehaviour
         int buoc = Mathf.FloorToInt(pha / Mathf.PI);   // [1/11] tiếng bước chân: mỗi nửa chu kỳ lắc đầu là một bước
         if (buoc != buocTruoc) { buocTruoc = buoc; if (lacW > 0.5f) LocAm.BuocChan(transform.position, ngoi ? 0.12f : k.leftShiftKey.isPressed ? 0.45f : 0.3f); }
         float a = lac * lacW * (ngoi ? 0.5f : 1f);
-        cam.localPosition = new Vector3(camX + Mathf.Sin(pha) * 0.006f * a, camY + Mathf.Abs(Mathf.Sin(pha)) * 0.014f * a - 0.007f * a, cam.localPosition.z);
+        // [19/11] lên xuống theo sin² (mượt, thấp nhất đúng lúc chân chạm đất) thay vì |sin| có góc nhọn · nghiêng đầu ±0,35° theo bước · đứng yên thì thở
+        float sp = Mathf.Sin(pha), tho = (1f - lacW) * Mathf.Sin(Time.time * 1.55f) * 0.0022f;
+        roll = Mathf.Lerp(roll, sp * 0.35f * a, 1f - Mathf.Exp(-12f * Time.deltaTime));
+        cam.localPosition = new Vector3(camX + sp * 0.006f * a, camY + sp * sp * 0.014f * a - 0.007f * a + tho + dip, cam.localPosition.z);
+        cam.localEulerAngles = new Vector3(pitch, 0, roll);
     }
 
     // [27/10 chơi thử] "kẹt đầu khi xuống hầm / lên gác": khối người chơi cao 1,65 vướng mép sàn trên đầu ở cầu thang → tự cúi xuống cuiCao

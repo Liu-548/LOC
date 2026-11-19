@@ -106,6 +106,28 @@ public class LocXeBuyt : MonoBehaviour
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.receiveShadows = true;
         }
+        bacTai = g.transform; bacPos0 = bacTai.localPosition; bacRot0 = bacTai.localRotation;
+        bacTruc = transform.InverseTransformPoint(goc ? goc.position : bacTai.position);
+    }
+
+    // [19/11] bác tài không còn đứng im như tượng (model không có xương → lắc cả người quanh khớp háng, góc nhỏ để tay vẫn trên vô lăng):
+    //  người ngả theo quán tính khi phanh / vào cua (lò xo có trễ), thở, đôi lúc nhích vai; khi nói thì gật khẽ.
+    //  Đầu Khôi cũng có quán tính như vậy (Cam()): phanh thì chúi nhẹ, vào cua thì nghiêng theo.
+    Transform bacTai; Vector3 bacPos0, bacTruc; Quaternion bacRot0;
+    float bacP, bacPV, bacR, bacRV, dauP, dauPV, dauR, dauRV, bacNoiDen;
+    static void LoXo(ref float x, ref float v, float dich, float cung, float tat, float dt) { v += (cung * (dich - x) - tat * v) * dt; x += v * dt; }
+    void LateUpdate()
+    {
+        if (!bacTai) return;
+        float dt = Mathf.Min(Time.deltaTime, 0.05f), t = Time.time;
+        LoXo(ref bacP, ref bacPV, chongNgu * 0.9f, 45f, 7f, dt);
+        LoXo(ref bacR, ref bacRV, nghieng * 0.8f, 40f, 6.5f, dt);
+        float tho = Mathf.Sin(t * 1.45f) * 0.35f;
+        float nhich = (Mathf.PerlinNoise(t * 0.35f, 4.2f) - 0.5f) * 1.6f;
+        float gat = t < bacNoiDen ? (Mathf.PerlinNoise(t * 4f, 1.3f) - 0.5f) * 3f : 0f;
+        var q = Quaternion.Euler(bacP + tho + gat, nhich * 0.6f, bacR + nhich * 0.4f);
+        bacTai.localRotation = q * bacRot0;
+        bacTai.localPosition = bacTruc + q * (bacPos0 - bacTruc) + (rung * 0.6f) * Vector3.up;
     }   // không có cảnh mở đầu: xe không có mặt (menu, Tiếp tục, chơi lại đêm)
 
     // ───── vị trí trên đường theo quãng đường s
@@ -196,6 +218,7 @@ public class LocXeBuyt : MonoBehaviour
             {
                 float d = 1.2f + 0.06f * thoai[k].cau.Length;
                 LocFirstPerson.PhuDe($"{thoai[k].ai}: {thoai[k].cau}", d, false);
+                if (thoai[k].ai == "BÁC TÀI") bacNoiDen = Time.time + d * LocFirstPerson.nhanChu;
                 tc = t + d * LocFirstPerson.nhanChu + 0.4f + (k == 0 ? 0.5f : 0); hetCau = tc; k++;
             }
             Rung(Time.deltaTime * 0.2f); Cam(); yield return null;
@@ -315,7 +338,10 @@ public class LocXeBuyt : MonoBehaviour
     {
         fp.transform.localRotation = Quaternion.Euler(0, yaw, 0);
         fp.cam.localPosition = new Vector3(0, camY + rung, 0);
-        fp.cam.localRotation = Quaternion.Euler(pitch, 0, 0);
+        float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        LoXo(ref dauP, ref dauPV, chongNgu * 0.8f, 55f, 8f, dt);
+        LoXo(ref dauR, ref dauRV, nghieng * 0.6f, 45f, 7f, dt);
+        fp.cam.localRotation = Quaternion.Euler(pitch + dauP, 0, dauR);
     }
 
     bool GanSong() => moc.Length > 5 && s > moc[3] - 50f && s < moc[5] + 10f;
