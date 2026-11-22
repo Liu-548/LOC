@@ -367,6 +367,9 @@ public class LocMenu : MonoBehaviour
     // ════════════════════════════════════════ cài đặt
     static readonly string[] TEN_THUC_TE = { "Tắt", "Phòng khách", "Cả nhà" };
     static int CD(string k, int md) => PlayerPrefs.GetInt("LOC_CD_" + k, md);
+    // [22/11] Chế độ hướng dẫn (Cài đặt → Điều khiển), MẶC ĐỊNH TẮT: tắt = Khôi không tự nói gợi ý việc cần làm, không có nút [H] Gợi ý.
+    //  Độc thoại cốt truyện (thấy cửa sắt, đi ngủ khi chưa xong việc, lần mất điện đầu…) vẫn giữ.
+    public static bool HuongDan => CD("HuongDan", 0) == 1;
     static void DatCD(string k, int v) => PlayerPrefs.SetInt("LOC_CD_" + k, v);
     static float EV() => (CD("DoSang", 50) - 50) / 50f * 1.2f;   // ±1,2 stop
     int sangCu;
@@ -410,7 +413,7 @@ public class LocMenu : MonoBehaviour
     {
         "Độ sáng: chỉnh tới khi hình bên phải vừa khuất — game cần lúc tối phải thật tối.",
         null,
-        "Đi WASD · Nhìn chuột · Tương tác E · Túi đồ Tab · Gợi ý H · Ngồi C · Tạm dừng Esc",
+        "Đi WASD · Nhìn chuột · Tương tác E · Túi đồ Tab · Ngồi C · Tạm dừng Esc · Gợi ý H (khi bật hướng dẫn)",
         null,
     };
     static readonly FullScreenMode[] CHE_DO = { FullScreenMode.ExclusiveFullScreen, FullScreenMode.FullScreenWindow, FullScreenMode.Windowed };
@@ -464,6 +467,7 @@ public class LocMenu : MonoBehaviour
                 hangs.Add(Chon("Tiếp tục phát khi chuyển cửa sổ", "NenAm", 0, new[] { "Tắt", "Bật" }));
                 break;
             case 2:
+                hangs.Add(Chon("Chế độ hướng dẫn", "HuongDan", 0, new[] { "Tắt", "Bật" }));   // [22/11] mặc định tắt
                 hangs.Add(So("Độ nhạy chuột", "Nhay", 10, 2, 20, 1, v => $"{v / 2},{v % 2 * 5}"));
                 hangs.Add(Chon("Đảo trục dọc", "DaoTruc", 0, new[] { "Tắt", "Bật" }));
                 hangs.Add(Chon("Lắc camera khi đi", "Lac", 1, new[] { "Tắt", "Nhẹ", "Vừa" }));

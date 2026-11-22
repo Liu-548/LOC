@@ -16,6 +16,13 @@ using UnityEngine;
 //         Niêm hũ + đã đọc sách của mẹ → cổng sáng mùng một → chân cầu thang, tiếng gọi (Evil đã có) → "Cháu khá hơn bố cháu." → năm năm sau.
 //         Niêm hũ + chưa đọc sách → cổng sáng mùng một → Bad (cảnh đã có). Bad (a/b/c) → hầm: chén số năm vỡ → bốn năm sau.
 //  Chữ thoại / nội dung giấy ở đây là BẢN TẠM (kịch bản v3.3 chưa chốt 🗣) — sửa thẳng trong file này.
+//  [22/11] ĐÊM 3 SỬA CHO HỢP LÝ (bản đánh giá 22/11):
+//   · văn khấn theo v3.3 (đúng ngày "cuối tháng sáu", chỉ lệch đúng một câu "ở yên trong hũ") — bỏ bản cũ cầu "làm ăn có lộc"
+//   · gói hàng: giấy gói ghi "Gia chủ Trần Hoài Khôi" + tờ dặn "Làm ngay tối nay" + lá bùa · Khôi thấy chữ son "nhìn quen"
+//   · lời nhắn của mẹ KHÔNG còn nằm trên bàn trang điểm: gấp trong TỜ GIẤY GÓI NĂM 1996 ở ngăn dưới két (dưới chỗ cuốn sổ của bố).
+//     Đọc = so hai tờ giấy gói (cùng nút, cùng nét chữ son) → lời nhắn rơi ra (toàn văn v3.3) → Khôi ghép sổ trang 10–12 và trang 7
+//   · chỗ rẽ: Niêm hũ → CẢNH CỔNG SÁNG MÙNG MỘT có lựa chọn bằng hành động: [E] Đưa hũ (bàn tay qua cửa ngách) = Bad (c) ·
+//     mang hũ xuống hầm [E] Đặt hũ xuống = Evil. Quyển sách chỉ đổi một dòng độc thoại, không còn quyết định kết (TL-13).
 public partial class LocCotTruyen
 {
     const string THAY = "THẦY ĐỒNG";
@@ -112,7 +119,7 @@ public partial class LocCotTruyen
         // ── Đêm 2: tờ giấy chép lời thầy (đưa vào túi sau cuộc gọi)
         vpGiayThay = MonAn(cha, "giay_loi_thay", "tờ giấy chép lời thầy", "Chép vội lúc nghe điện thoại, nét chữ mình.", 2, new[]
         {
-            "<b>Chép vội lời ông thầy</b>\n\n— Dán lại hai cái chén dưới hầm. Keo ở cửa hàng.\n— Chén trên phòng thờ đem xuống, đặt chỗ thứ ba.\n— Bát cháo bưng xuống bàn thờ dưới hầm.\n— Giữ hương linh cữu đến sáng.\n— Tối mai mùng một. Ông ấy gửi đồ sang. Làm đúng như trong giấy.\n— Không mở hũ.\n\n<i>Ông ấy biết cả bát cháo.</i>"
+            "<b>Chép vội lời ông thầy</b>\n\n— Dán lại hai cái chén dưới hầm. Keo ở cửa hàng.\n— Chén trên phòng thờ đem xuống, đặt chỗ thứ ba.\n— Bát cháo bưng xuống bàn thờ dưới hầm.\n— Giữ hương linh cữu đến sáng.\n— Tối mai phải xong, trước giờ Tý. Sang tháng bảy là không kịp.\n— Ông ấy gửi đồ sang. Làm đúng như trong giấy.\n— Không mở hũ.\n\n<i>Ông ấy biết cả bát cháo.</i>"
         });
 
         // ── Đêm 3: gói hàng giấy dầu ngay trong cửa chính
@@ -123,26 +130,36 @@ public partial class LocCotTruyen
             kienHang.goiY = () => LocMa.dem == 3 && !LocTui.Co("mo_kien") ? "[E] Mở gói hàng" : "";
             kienHang.bam = () => StartCoroutine(MoKienHang());
         }
-        vpVanKhan = MonAn(cha, "van_khan", "bài khấn", "Bài khấn chữ son trong gói hàng. Đọc trước bàn thờ dưới hầm.", 3, new[]
+        vpVanKhan = MonAn(cha, "van_khan", "văn khấn", "Văn khấn chép tay mực son, trong gói hàng. Đọc trước bàn thờ dưới hầm.", 3, new[]
         {
-            "<color=#B0302A><b>Bài khấn</b>\n\nHôm nay mùng một tháng bảy.\nGia chủ là con trai trưởng họ Trần, xin dâng lễ mọn: cháo, gạo, muối, mía, nước trong đủ năm chén.\n\nXin người khuất mặt ở nơi này nhận lễ,\nở yên trong nhà,\ngiữ cho người trong nhà được bình yên, làm ăn có lộc.</color>",
-            "<color=#B0302A>Nhà này còn người, còn hương khói, không bỏ.\nCon xin giữ lễ như cha con đã giữ.\nNăm năm hương khói không dứt.\n\nCẩn cáo.</color>",
+            "<color=#B0302A><b>Văn khấn</b>\n\n1. Hôm nay ngày cuối tháng sáu, tại nhà họ Trần, con là Trần Hoài Khôi thắp nén nhang, bày mâm lễ mọn.\n\n2. Kính mời vong linh không tên không họ đang ngự nơi đây về nhận lễ.\n\n3. Có cháo loãng, gạo muối, mía, nước sạch năm chén. Xin vong chứng giám.</color>",
+            "<color=#B0302A>4. Nhà con người còn người mất, nay chỉ còn hai anh em. Xin vong thương mà buông tha.\n\n5. Xin vong nhận lễ rồi ở yên trong hũ, theo người đến rước. Đừng quấy nhà này nữa.</color>",
         });
-        vpGiayGoi = MonAn(cha, "giay_goi", "hai tờ giấy gói", "Giấy dầu gói hàng, mặt trong viết chữ son.", 3, new[]
+        vpGiayGoi = MonAn(cha, "giay_goi", "giấy gói và tờ dặn", "Tờ giấy dầu gói hàng chữ son, kèm tờ dặn của ông thầy.", 3, new[]
         {
-            "<color=#B0302A><b>Mùng một tháng bảy</b>\n\nGiờ Tý xuống hầm.\nBày mâm trên bàn thờ dưới ấy: cháo, gạo, muối, mía, nước đủ năm chén.\nĐọc bài khấn trước bàn thờ, đọc cho hết.\nThắp nhang. Giữ cho nhang cháy hết, không để tắt.</color>",
-            "<color=#B0302A>Xong thì dán tờ niêm lên miệng hũ, miết cho kín.\n\nKhông được mở.\nKhông được đốt.\nNiêm xong là xong.</color>",
+            "<i>Tờ giấy dầu gói hàng. Buộc lạt tre, thắt một kiểu nút chéo lạ.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\n<i>Không tên người gửi.</i>",
+            "<color=#B0302A><b>Làm ngay tối nay.</b> Trước giờ Tý.\n\nBày mâm trên bàn thờ dưới hầm: cháo, gạo, muối, mía, nước đủ năm chén.\nĐọc văn khấn trước bàn thờ, đọc cho hết.\nThắp nhang. Nó sẽ chống. Đừng dừng tay.\nNhang tắt là hỏng.</color>",
+            "<color=#B0302A>Xong thì lấy lá bùa này niêm miệng hũ, miết cho kín.\n\nKhông mở hũ.\n\nSáng mai có người đến lấy, đem lên chùa.</color>",
         });
-        vpGiayNiem = MonAn(cha, "giay_niem", "tờ niêm", "Tờ giấy vàng, chữ son, dán lên miệng hũ.", 3, null);
+        vpGiayNiem = MonAn(cha, "giay_niem", "lá bùa của thầy", "Lá bùa giấy vàng chữ son, trong gói hàng. Để niêm miệng hũ.", 3, null);
 
-        // ── Đêm 3: lời nhắn của mẹ trên bàn trang điểm phòng bố mẹ
-        var loiNhan = TimV("LoiNhanMe_Giay");
-        if (loiNhan)
-            vpLoiNhanMe = Mon(loiNhan.gameObject, "loi_nhan_me", "lời nhắn của mẹ", LocVatPham.Kieu.Doc, "Mảnh giấy xé từ tờ lịch, nét chữ của mẹ.", 3,
-                    new[] { "Chữ mẹ." }, new[]
-                    {
-                        "<i>Mặt sau một tờ lịch, viết vội.</i>\n\nKhôi,\n\nCon về thì đừng xuống hầm một mình.\nCó gì cứ xem quyển sách của mẹ trong tủ thờ, mẹ kẹp giấy sẵn rồi.\nĐừng nghe ai hết.\n\nMẹ thương."
-                    }, chuaToi: "");
+        // ── [22/11] Đêm 3: lời nhắn của mẹ gấp trong tờ giấy gói năm 1996, ngăn dưới két sắt (kịch bản v3.3 C4.5)
+        //  tờ lời nhắn cũ trên bàn trang điểm thôi dùng
+        foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (t.name == "LoiNhanMe_Giay") t.gameObject.SetActive(false);
+        var gg = TimV("GiayGoi_1996");
+        if (gg)
+        {
+            var hop = new GameObject("GiayGoiCu_TrongKet").transform; hop.SetParent(gg.parent, false);
+            foreach (var n in new[] { "GiayGoi_1996", "GiayGoi_Lat_A", "GiayGoi_Lat_B", "GiayGoi_ChuSon" }) { var t = TimV(n); if (t && t.parent == gg.parent) t.SetParent(hop, true); }
+            vpLoiNhanMe = Mon(hop.gameObject, "loi_nhan_me", "giấy gói cũ", LocVatPham.Kieu.Doc, "Tờ giấy gói năm 1996 mẹ giữ trong két. Gấp bên trong là lời nhắn của mẹ.", 3,
+                null, new[]
+                {
+                    "<i>Giấy dầu nâu, đã giòn. Buộc lạt tre, thắt nút chéo.</i>\n\nMực son:\n<color=#B0302A><b>Gia chủ Trần Quang Vũ</b></color>\n\n<i>Đặt cạnh tờ giấy gói tối nay:</i>\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\nCùng một kiểu nút.\nCùng một nét chữ.\n\n<i>Mở hết tờ giấy cũ ra, một mảnh giấy học trò gấp tư rơi xuống.</i>",
+                    "<i>Giấy học trò xé từ vở. Bút bi, chữ mẹ nhỏ, đều.</i>\n\n4/8\n\nKhôi,\n\nMẹ không biết con có về không. Nếu con đọc được cái này thì chắc bố mẹ không về được nữa.\n\nCái giấy gói này mẹ giữ từ hồi năm 96. Mẹ cũng không biết giữ để làm gì, chỉ thấy không yên.\n\nMai bố mẹ lên chỗ thầy. Mẹ thấy không ổn, bố cũng thấy. Nhưng em con thế này rồi, không còn cách nào khác.",
+                    "Mẹ có để một quyển sách trong tủ thờ ông bà trên tầng. Mẹ kẹp giấy mấy chỗ. Mẹ đọc rồi mà chưa dám làm.\n\nTiền mẹ để trong hộp sắt ngăn tủ quần áo. Nhớ cho em uống thuốc đúng giờ. Sắp sang tháng bảy, đừng cắt tóc cho em.\n\nNếu bố mẹ có mệnh hệ gì, em nhờ con.\n\nMẹ.\n\n\n<size=34><i>Bố.</i></size>",
+                });
+            if (vpLoiNhanMe) { vpLoiNhanMe.canCo = "mo_kien"; vpLoiNhanMe.chuaCo = "Giấy gói cũ. Chữ son đã phai."; }
+        }
 
         // ── nghi lễ: vòng 3 chỉ mở sau vòng 2 · nhang tắt = Bad (b)
         if (mgGiuNhang && vpVanKhan && kienHang) mgGiuNhang.sauCo = "nl_doc_van";
@@ -236,7 +253,8 @@ public partial class LocCotTruyen
             (THAY, "Cái chén trên phòng thờ, đem xuống đặt vào chỗ thứ ba."),
             (THAY, "Bát cháo bác anh nấu, bưng xuống để lên bàn thờ dưới ấy."),
             (THAY, "Giữ hương trên linh cữu đến sáng."),
-            (THAY, "Tối mai mùng một. Tôi gửi đồ sang. Làm đúng như trong giấy."),
+            (THAY, "Sang tháng bảy là bùa dưới nhà anh hết giữ. Tối mai phải xong, trước giờ Tý."),
+            (THAY, "Tôi gửi đồ sang. Làm đúng như trong giấy."),
             (THAY, "Làm đúng thì con bé khỏi."),
             (THAY, "Không mở hũ."));
         if (cTut) { amReo.PlayOneShot(cTut, 0.8f); yield return LocFirstPerson.ChoThoai(cTut.length); }
@@ -263,13 +281,17 @@ public partial class LocCotTruyen
         LocTui.Dat("mo_kien");
         dangCanh = true; LocFirstPerson.khoa = true; LocMa.tamDung = true;
         if (kienHang && fp) { var t0 = fp.cam.position + fp.cam.forward; var den = kienHang.transform.position; for (float t = 0; t < 1; t += Time.deltaTime / 0.7f) { fp.DatTuThe(fp.transform.position, Vector3.Lerp(t0, den, t * t * (3 - 2 * t))); yield return null; } }
+        // [22/11] v3.3: tên người nhận viết mực son → "nhìn quen" (dẫn về tờ giấy gói cũ trong két, không cần gợi ý)
         LocFirstPerson.PhuDe("Giấy dầu. Buộc lạt.", 2.2f); yield return new WaitForSeconds(2.4f);
-        LocFirstPerson.PhuDe("Không ai gõ cửa. Không ai thấy ai mang tới.", 2.8f); yield return new WaitForSeconds(3.0f);
+        LocFirstPerson.PhuDe("Gia chủ Trần Hoài Khôi.", 2.4f); yield return new WaitForSeconds(2.6f);
+        LocFirstPerson.PhuDe("Ai lại viết tên người bằng mực đỏ.", 2.6f); yield return new WaitForSeconds(2.8f);
+        LocFirstPerson.PhuDe("Chữ đỏ này... nhìn quen.", 2.4f); yield return new WaitForSeconds(2.6f);
+        LocFirstPerson.PhuDe("Hôm mở két... dưới cuốn sổ của bố hình như cũng có tờ giấy dầu.", 3.2f); yield return new WaitForSeconds(3.4f);
         if (vpVanKhan) LocTui.Them(vpVanKhan);
         if (vpGiayGoi) LocTui.Them(vpGiayGoi);
         if (vpGiayNiem) LocTui.Them(vpGiayNiem);
         if (kienHang) kienHang.gameObject.SetActive(false);
-        LocFirstPerson.PhuDe("Nhặt được: bài khấn, hai tờ giấy gói, tờ niêm", 2.6f, false);
+        LocFirstPerson.PhuDe("Nhặt được: văn khấn, giấy gói và tờ dặn, lá bùa", 2.6f, false);
         LocFirstPerson.khoa = false; LocMa.tamDung = false; dangCanh = false;
     }
 
@@ -287,7 +309,7 @@ public partial class LocCotTruyen
         if (kienHang && !LocTui.Co("kien_den") && !LocTui.Co("mo_kien") && !dangGiaoKien && !LocFirstPerson.khoa && !LocMenu.DangChe)
         { tChoKien += Time.deltaTime; if (tChoKien > 6f) StartCoroutine(GiaoKien()); }
         var p = fp.transform.position; bool trongHam = hamPhong.Contains(p);
-        if (LocTui.Co("nl_bay_mam") && !daNhacBayMam && vpVanKhan) { daNhacBayMam = true; if (!LocTui.Co("nl_doc_van")) LocTui.Noi(LocTui.CoMon("van_khan") ? "Giờ đọc bài khấn." : "Còn bài khấn trong gói hàng."); }
+        if (LocTui.Co("nl_bay_mam") && !daNhacBayMam && vpVanKhan) { daNhacBayMam = true; if (!LocTui.Co("nl_doc_van")) LocTui.Noi(LocTui.CoMon("van_khan") ? "Giờ đọc văn khấn." : "Còn văn khấn trong gói hàng."); }
         // vòng 2: lật tới trang cuối bài khấn, đứng trong hầm, sau khi bày mâm
         if (vpVanKhan && !LocTui.Co("nl_doc_van") && LocTui.DangDocId == "van_khan" && LocTui.DangTrangCuoi)
         {
@@ -295,6 +317,14 @@ public partial class LocCotTruyen
             else if (!daNhacDocHam) { daNhacDocHam = true; LocFirstPerson.PhuDe(LocTui.Co("nl_bay_mam") ? "Phải đọc trước bàn thờ dưới hầm." : "Bày mâm xong đã rồi mới khấn.", 2.6f); }
         }
         if (LocTui.DangDocId != "van_khan") daNhacDocHam = false;
+        // [22/11] đọc xong giấy gói cũ + lời nhắn (đã gấp lại): Khôi ghép với sổ của bố (trang 10–12, trang 7). Chỉ nghĩ, không nói thành tiếng.
+        if (vpLoiNhanMe && LocTui.Co("doc:loi_nhan_me") && !LocTui.Co("d3_ghep_giay") && !LocTui.Mo && !LocFirstPerson.khoa && !LocTui.DangNoi)
+        {
+            LocTui.Dat("d3_ghep_giay");
+            LocTui.Noi("Bố ném ở bến. Không nói với ai, cả mẹ.", "Sáng ra có gói để trước cửa.", "...Thế mà có người biết chỗ mà vớt.",
+                "Gói năm ấy không ai gửi.", "Gói này thì ông ấy gửi.", "Giống y.",
+                "Lễ giữ mạng. Lấy ít tóc.", "Tóc anh Phong. Tóc con Nhím.", "...Để đâu.");
+        }
         if (LocTui.Co("nl_giu_nhang") && !LocTui.Co("da_chon_hu") && !daNhacKhan) { daNhacKhan = true; LocTui.Noi("Nhang cháy hết rồi.", "Còn cái hũ."); }
     }
 
@@ -323,6 +353,7 @@ public partial class LocCotTruyen
         LocTui.Dat("kien_den");
         if (kienHang) kienHang.gameObject.SetActive(true);
         yield return new WaitForSeconds(1.2f);
+        LocTui.Noi("Ai treo cái gì trên cổng kia?");   // [22/11] gói treo trên cánh cổng phải — nói ra để người chơi nhìn ra cổng
         if (may) may.volume = 0.9f;
         var a1 = xe.transform.position; var a2 = NGOAI_CONG + Vector3.right * 30f;
         for (float t = 0; t < 1; t += Time.deltaTime / 5.5f) { xe.transform.position = Vector3.Lerp(a1, a2, t * t); if (may) may.volume = Mathf.Lerp(0.9f, 0.1f, t); if (dai) dai.volume = Mathf.Lerp(0.45f, 0.05f, t); yield return null; }
@@ -363,18 +394,128 @@ public partial class LocCotTruyen
         VaoKet(); LocTui.Dat("da_chon_hu"); LocTui.Dat("chon_niem");
         yield return hu.CanhNiem(fp.cam);
         LocTui.Bo("giay_niem");
-        bool docSach = LocTui.Co("doc:sach_gia_le");
         yield return new WaitForSeconds(0.8f);
-        yield return CongSang(docSach);
-        if (docSach)   // Evil: chân cầu thang, tiếng gọi từ trên gác
+        yield return CongSangChon(hu);   // [22/11] cảnh cổng sáng mùng một: Đưa hũ = Bad (c) · Đặt hũ lại dưới gầm bàn thờ = Evil
+    }
+
+    // ───── [22/11] CẢNH CỔNG SÁNG MÙNG MỘT (kịch bản v3.3 C6) — lựa chọn bằng hành động, không hộp chọn, không hết giờ
+    //  Khôi đứng trong sân, hai tay ôm cái hũ đã niêm. Ngoài cổng xe máy nổ máy, cái đài; một bàn tay thò qua cửa ngách, ngửa ra chờ.
+    //  [E] Đưa hũ (bàn tay) → Bad (c) · tự mang hũ về hầm, [E] Đặt hũ xuống (gầm bàn thờ) → Evil.
+    //  Chuông cổng reo lại thưa dần. Chỉ hai vật đó bấm được (cửa, công tắc vẫn dùng). Không ma, không mất điện, đồng hồ đứng.
+    int chonCong;
+    IEnumerator CongSangChon(LocHuCot hu)
+    {
+        yield return Den(LocFirstPerson.den, 1, 1.2f);
+        TroiSang();
+        var goc = hu.than ? hu.than : hu.transform;
+        var rHu = goc.GetComponentsInChildren<Renderer>();
+        foreach (var r in rHu) r.enabled = false;   // cái hũ thật (đã đẩy vào gầm) ẩn đi — Khôi đang ôm nó
+        foreach (var d in FindObjectsByType<LocDoor>(FindObjectsSortMode.None)) if (d.name.StartsWith("CuaNgachCong") && !d.DangMo) d.Toggle();
+        var choTay = new Vector3(6.05f, 1.22f, -5.05f); var vaoTay = new Vector3(-0.55f, 0f, 0.83f);   // lòng bàn tay thầy trong ô cửa ngách (như ThayNhanHu)
+        fp.DatTuThe(new Vector3(5.55f, 0.05f, -4.25f), new Vector3(6.05f, 1.15f, -5.2f));
+        var om = BanSaoHinh(goc, "HuCot_DangOm", fp.transform);
+        om.transform.localPosition = new Vector3(0f, 0.98f, 0.34f);   // trước ngực, lọt mép dưới khung hình
+        chonCong = 0;
+        if (LocTay.I) StartCoroutine(LocTay.OmVat(om.transform, 0.16f, 0.13f, () => chonCong != 0));
+        // xe máy đứng ngoài cổng, không tắt máy; cái đài trên xe
+        var bn = GetComponent<LocBanNgay>();
+        var xe = new GameObject("Cong_XeMay"); xe.transform.position = NGOAI_CONG;
+        AudioSource Loop(AudioClip c, float v, float xa)
         {
-            if (LocNhim.I) foreach (var r in LocNhim.I.GetComponentsInChildren<Renderer>(true)) r.enabled = false;   // v3.3: em không còn nằm trong phòng
-            fp.DatTuThe(new Vector3(1.45f, 0.05f, 6.75f), new Vector3(1.45f, 3.4f, 9.6f));
-            yield return Den(1, 0, 1.2f);
-            yield return new WaitForSeconds(1.5f);
-            yield return EvilCauThang();   // [02/11] v3.3: đi được tới chân cầu thang nhưng khựng ở bậc thứ nhất, tiếng chén vỡ
+            var a = xe.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = v; a.spatialBlend = 1f; a.minDistance = 2.5f; a.maxDistance = xa; a.rolloffMode = AudioRolloffMode.Linear;
+            if (c) a.Play(); return a;
         }
-        else { yield return ThayNhanHu(hu); TroiToi(); if (LocNhim.I) LocNhim.I.CanhBad(); else StartCoroutine(KetBad()); }
+        var may = Loop(bn ? bn.xeMay : null, 0.4f, 40f);
+        var dai = Loop(Resources.Load<AudioClip>("LOC_Radio_Nhac"), 0.35f, 30f);
+        xe.AddComponent<AudioLowPassFilter>().cutoffFrequency = 2600f;
+        yield return Den(1, 0, 1.6f);
+        AudioSource.PlayClipAtPoint(ChuongCong(), NGOAI_CONG + Vector3.forward * 0.8f, 1f);
+        yield return new WaitForSeconds(1.0f);
+        yield return LocTay.TayThayVao(choTay, vaoTay);
+        LocFirstPerson.PhuDe(LocTui.Co("doc:sach_gia_le") ? "Mẹ bảo không được niêm." : "Ông ấy bảo đem lên chùa.", 2.8f);
+
+        var tayVT = ChoChon("CHON_DuaHu", choTay, new Vector3(0.45f, 0.4f, 0.45f), "[E] Đưa hũ", 1);
+        LocVatTam hamVT = null;
+        var bt = GameObject.Find("BanThoHam");
+        if (bt) { var b = BaoV(bt.transform); hamVT = ChoChon("CHON_DatHu", new Vector3(b.center.x, b.min.y + 0.32f, b.center.z), new Vector3(b.size.x + 0.12f, 0.64f, b.size.z + 0.12f), "[E] Đặt hũ xuống", 2); }
+        LocFirstPerson.chiChoVat = v => v == tayVT || (hamVT && v == hamVT);
+        thaKhoaKet = true; LocFirstPerson.khoa = false;
+        float t = 0, chuong = 15f; int lanChuong = 0, nhac = 0;
+        while (chonCong == 0)
+        {
+            LocMa.tamDung = true;
+            if (!LocMenu.DangChe && !LocTui.Mo) t += Time.deltaTime;
+            if (t > chuong) { AudioSource.PlayClipAtPoint(ChuongCong(), NGOAI_CONG + Vector3.forward * 0.8f, Mathf.Max(0.35f, 0.9f - 0.1f * lanChuong)); lanChuong++; chuong += 15f + 4f * lanChuong; }
+            if (nhac == 0 && t > 35f && !LocTui.DangNoi) { nhac = 1; LocTui.Noi("Người ta vẫn đứng ngoài ấy."); }
+            if (nhac == 1 && t > 75f && !LocTui.DangNoi) { nhac = 2; LocTui.Noi("Bố giữ nó mười ba năm.", "Hũ còn thì lộc còn."); }
+            yield return null;
+        }
+        LocFirstPerson.chiChoVat = null; thaKhoaKet = false; LocFirstPerson.khoa = true; LocMa.tamDung = true;
+        Destroy(tayVT.gameObject); if (hamVT) Destroy(hamVT.gameObject);
+
+        if (chonCong == 1)   // ── Bad (c): đưa hũ qua cửa ngách
+        {
+            LocTui.Dat("dua_hu");
+            yield return NhinToi(choTay, 0.6f);
+            om.transform.SetParent(null, true);
+            yield return LocTay.TayThayNhan(choTay, om);
+            yield return XeDi(xe, may, dai);
+            if (om) Destroy(om);
+            yield return Den(0, 1, 1.0f);
+            TroiToi();
+            if (LocNhim.I) LocNhim.I.CanhBad(); else StartCoroutine(KetBad());
+            yield break;
+        }
+        // ── Evil: tự tay đặt hũ lại dưới gầm bàn thờ, ép mép lá bùa cho phẳng
+        LocTui.Dat("giu_hu");
+        LocMenu.DatKet("evil");
+        if (om) Destroy(om);
+        foreach (var r in rHu) if (r) r.enabled = true;
+        var mieng = goc.position + Vector3.up * hu.cao;
+        var ra = Vector3.ProjectOnPlane(fp.transform.position - goc.position, Vector3.up); ra = ra.sqrMagnitude > 1e-4f ? ra.normalized : Vector3.forward;
+        var camLP = fp.cam.localPosition; var camLR = fp.cam.localRotation;
+        var den = new GameObject("Ket_DenGiuHu").AddComponent<Light>(); den.type = LightType.Point; den.range = 2.2f; den.intensity = 1.0f; den.color = new Color(1f, 0.62f, 0.32f);
+        den.transform.position = mieng + Vector3.up * 0.7f + ra * 0.3f;
+        yield return Den(0, 1, 0.4f);
+        var mat = mieng + ra * 0.55f + Vector3.up * 0.32f;   // quỳ trước gầm bàn thờ
+        fp.cam.SetPositionAndRotation(mat, Quaternion.LookRotation(mieng - mat, Vector3.up));
+        yield return Den(1, 0, 0.5f);
+        if (LocTay.I) yield return LocTay.HaiTay(mieng, 1.8f, "Xoe", 0.05f); else yield return new WaitForSeconds(1.8f);   // ép mép lá bùa
+        LocFirstPerson.PhuDe("Lộc là thật.", 2.6f); yield return new WaitForSeconds(3.2f);
+        AudioSource.PlayClipAtPoint(ChuongCong(), NGOAI_CONG + Vector3.forward * 0.8f, 0.6f);
+        yield return new WaitForSeconds(1.6f);
+        yield return XeDi(xe, may, dai);
+        yield return Den(0, 1, 1.0f);
+        Destroy(den.gameObject);
+        fp.cam.localPosition = camLP; fp.cam.localRotation = camLR;
+        if (LocNhim.I) foreach (var r in LocNhim.I.GetComponentsInChildren<Renderer>(true)) r.enabled = false;   // v3.3: em không còn nằm trong phòng
+        fp.DatTuThe(new Vector3(1.45f, 0.05f, 6.75f), new Vector3(1.45f, 3.4f, 9.6f));
+        yield return Den(1, 0, 1.2f);
+        yield return new WaitForSeconds(1.5f);
+        yield return EvilCauThang();
+    }
+    LocVatTam ChoChon(string ten, Vector3 tam, Vector3 co, string nhan, int chon)
+    {
+        var g = new GameObject(ten); g.transform.position = tam;
+        var bc = g.AddComponent<BoxCollider>(); bc.size = co; bc.isTrigger = false;
+        var v = g.AddComponent<LocVatTam>();
+        v.goiY = () => chonCong == 0 ? nhan : "";
+        v.bam = () => { if (chonCong == 0) chonCong = chon; };
+        return v;
+    }
+    IEnumerator NhinToi(Vector3 p, float giay)
+    {
+        var tu = fp.cam.position + fp.cam.forward * 2f;
+        for (float t = 0; t < 1; t += Time.deltaTime / giay) { fp.DatTuThe(fp.transform.position, Vector3.Lerp(tu, p, t * t * (3 - 2 * t))); yield return null; }
+        fp.DatTuThe(fp.transform.position, p);
+    }
+    IEnumerator XeDi(GameObject xe, AudioSource may, AudioSource dai)
+    {
+        if (!xe) yield break;
+        if (may) may.volume = 0.9f;
+        var a1 = xe.transform.position; var a2 = a1 + Vector3.right * 30f;
+        for (float t = 0; t < 1; t += Time.deltaTime / 5f) { xe.transform.position = Vector3.Lerp(a1, a2, t * t); if (may) may.volume = Mathf.Lerp(0.9f, 0.1f, t); if (dai) dai.volume = Mathf.Lerp(0.35f, 0.03f, t); yield return null; }
+        Destroy(xe);
     }
 
     IEnumerator Xe(LocHuCot hu)
@@ -483,7 +624,7 @@ public partial class LocCotTruyen
     bool thaKhoaKet;   // đang trong phần kết mà cho người chơi đi (LocCotTruyen.Update không ép khoá)
     IEnumerator EvilCauThang()
     {
-        LocMenu.DatKet("evil");
+        if (!LocTui.Co("giu_hu")) LocMenu.DatKet("evil");   // [22/11] cảnh cổng đã ghi kết
         LocFirstPerson.PhuDe("NHÍM: Anh Khôi ơi...", 2.6f, false); yield return new WaitForSeconds(5f);
         LocFirstPerson.PhuDe("NHÍM: Anh Khôi ơi...", 2.6f, false); yield return new WaitForSeconds(2.6f);
         var p0 = fp.transform.position;
@@ -544,7 +685,7 @@ public partial class LocCotTruyen
             fp.DatTuThe(dung + Vector3.down * (fp.cam ? fp.cam.localPosition.y : 1.52f), b.center);
             var den = new GameObject("Ket_DenBanThoHam").AddComponent<Light>(); den.type = LightType.Point; den.range = 2.4f; den.intensity = 1.1f; den.color = new Color(1f, 0.6f, 0.3f);
             den.transform.position = b.center + Vector3.up * 0.9f;
-            bool duongC = LocTui.Co("chon_niem") && !LocTui.Co("doc:sach_gia_le");   // Bad (c): cái hũ đã đưa qua cửa ngách
+            bool duongC = LocTui.Co("dua_hu");   // [22/11] Bad (c): cái hũ đã đưa qua cửa ngách (theo hành động, không theo cờ đọc sách)
             var hu = duongC ? FindAnyObjectByType<LocHuCot>() : null;
             if (hu) foreach (var r in (hu.than ? hu.than : hu.transform).GetComponentsInChildren<Renderer>()) r.enabled = false;
             yield return Den(1, 0, 1.0f);

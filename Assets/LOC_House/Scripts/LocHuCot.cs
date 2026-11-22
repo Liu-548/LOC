@@ -43,7 +43,7 @@ public class LocHuCot : MonoBehaviour
             yield return new WaitForSeconds(0.06f);
         }
         for (int i = 0; i < gan.Count; i++) if (gan[i]) gan[i].intensity = goc[i];
-        LocTui.Noi(lanDung == 1 ? new[] { "...", "Mẹ dặn đừng động vào." } : new[] { "Đừng động vào." });
+        LocTui.Noi(lanDung == 1 ? new[] { "...", "Thôi. Đừng động vào." } : new[] { "Đừng động vào." });   // [22/11] mẹ không dặn gì về hũ
         yield return new WaitForSeconds(1.5f);
         dangDung = false;
     }

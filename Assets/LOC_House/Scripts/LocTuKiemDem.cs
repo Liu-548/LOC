@@ -154,13 +154,14 @@ public class LocTuKiemDem : MonoBehaviour
                 yield return BamThat(Viec("thap_huong"), "bàn thờ vong (thắp hương)"); yield return Cho(3); break;
             case "d1_tham_nhim": case "d2_tham_nhim": yield return ThamNhim(); break;
             case "d1_kham_pha": case "d1_tim_cua": yield return NhinCuaHam(); break;
-            case "d1_cua_ham": yield return BamThat(FindAnyObjectByType<LocKetSat>(), "két sắt"); yield return Cho(4); break;
+            case "d1_cua_ham": { var k0 = FindAnyObjectByType<LocKetSat>(); yield return BamThat(k0, "két sắt"); yield return Cho(1.5f); if (k0) k0.DongBanPhim(); yield return Cho(3); break; }
+            case "tim_ma": yield return BamThat(V("so_thu_chi_2002"), "sổ thu chi 2002"); break;   // [22/11] mã két = dòng cuối sổ thu chi
             case "tim_giay_me": yield return BamThat(LocCotTruyen.GiayKet, "tờ giấy của mẹ"); break;
             case "so_1": yield return BamThat(V("so_thu_chi_2002"), "sổ thu chi 2002"); break;
             case "so_2": yield return BamThat(V("manh_ma_2"), "mảnh số 2 (hộc bàn học Khôi)"); break;
             case "so_3": yield return BamThat(V("manh_ma_3"), "mảnh số 3 (khay trà)"); break;
             case "so_4": yield return BamThat(V("manh_ma_4"), "mảnh số 4 (đầu giường Nhím)"); break;
-            case "ghep_ma":
+            case "ghep_ma": case "nhap_ma":
             {
                 var ks = FindAnyObjectByType<LocKetSat>();
                 yield return BamThat(ks, "két sắt (nhập mã)"); yield return Cho(0.6f);

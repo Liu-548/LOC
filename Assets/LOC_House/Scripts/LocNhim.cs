@@ -422,12 +422,14 @@ public class LocNhim : MonoBehaviour
         LocFirstPerson.PhuDe("Mùng một tháng bảy.", 1.8f); yield return new WaitForSeconds(1.9f);
         LocFirstPerson.PhuDe("Giỗ anh Phong.", 1.8f); yield return new WaitForSeconds(1.9f);
         LocFirstPerson.PhuDe("...Giỗ anh Phong là ngày kia.", 2.2f); yield return new WaitForSeconds(2.0f);
-        yield return Den(0.3f, 1);
-        if (cua) cua.Mo();
         Ngu(0f);
-        if (fp && head) fp.DatTuThe(choCuaTrong, head.position);
-        yield return new WaitForSeconds(0.5f);
-        yield return Den(0.4f, 0);
+        // [22/11] Khôi CHẠY THẬT lên phòng em (trước: cắt đen rồi dịch chuyển tới cửa): người chơi tự chạy, tốc độ chạy,
+        //  camera lắc mạnh + đổ người về trước + góc nhìn rộng, hai tay đánh theo nhịp, thở dốc. Tới gần thì cửa bật mở.
+        if (!NguoiTrongPhong()) yield return ChayLenPhong();
+        // tới cửa: khoá lại, lướt (không dịch chuyển) vào chỗ đứng trong cửa, nhìn em
+        LocFirstPerson.khoa = true; if (fp) fp.HetChay();
+        if (cua && !cua.DangMo) cua.Mo();
+        if (fp && head) yield return LuotToi(choCuaTrong, head.position, 0.9f);
         yield return new WaitForSeconds(4f);
         LocFirstPerson.PhuDe("Không sao. Nó ngủ.", 2f); yield return new WaitForSeconds(2.1f);
         LocFirstPerson.PhuDe("Bình tĩnh cái đã.", 2f); yield return new WaitForSeconds(2.4f);
@@ -437,6 +439,60 @@ public class LocNhim : MonoBehaviour
         { float t = Mathf.Max(2.4f, c.Length * 0.065f); LocFirstPerson.PhuDe(c, t); yield return new WaitForSeconds(t + 0.2f); }
         daHoangLoan = true;
         TatCanh(false);
+    }
+    // [22/11] chạy lên phòng em — người chơi điều khiển; lạc quá 90 s thì đưa thẳng tới cửa như bản cũ (không kẹt)
+    IEnumerator ChayLenPhong()
+    {
+        LocFirstPerson.khoa = false; LocFirstPerson.chay = true; LocMa.tamDung = true;
+        AudioSource thoDoc = null;
+        if (khoiTho && player)
+        {
+            thoDoc = player.gameObject.AddComponent<AudioSource>();
+            thoDoc.clip = khoiTho; thoDoc.loop = true; thoDoc.volume = 0.75f; thoDoc.pitch = 1.12f; thoDoc.spatialBlend = 0f; thoDoc.Play();
+        }
+        bool xongChay = false;
+        if (LocTay.I) StartCoroutine(LocTay.ChayTay(() => xongChay || !LocFirstPerson.chay));
+        string[] cau = { "Nhím.", "Nhím ơi...", "Nhanh lên." };
+        int noi = 0; bool daDayCua = false;
+        for (float t = 0; ; t += Time.deltaTime)
+        {
+            var p = player ? player.position : Vector3.zero;
+            if (cua && !daDayCua && Vector3.Distance(p, cua.transform.position) < 1.9f)
+            { daDayCua = true; if (!cua.DangMo) cua.Mo(); if (khoiTho) am.PlayOneShot(khoiTho, 0.6f); }   // đẩy bật cửa
+            if (NguoiTrongPhong() || Vector3.Distance(p, choCuaTrong) < 0.9f) break;
+            if (noi < cau.Length && t > 1.2f + noi * 6.5f) { LocFirstPerson.PhuDe(cau[noi], 1.6f); noi++; }
+            if (t > 90f)
+            {
+                LocFirstPerson.khoa = true; if (fp) fp.HetChay();
+                yield return Den(0.3f, 1);
+                if (cua && !cua.DangMo) cua.Mo();
+                if (fp && head) fp.DatTuThe(choCuaTrong, head.position);
+                yield return Den(0.4f, 0);
+                break;
+            }
+            yield return null;
+        }
+        xongChay = true; LocFirstPerson.chay = false;
+        if (thoDoc) StartCoroutine(TatDan(thoDoc, 3.5f));
+    }
+    IEnumerator TatDan(AudioSource a, float giay)
+    {
+        float v0 = a.volume, p0 = a.pitch;
+        for (float t = 0; t < 1 && a; t += Time.deltaTime / giay) { a.volume = Mathf.Lerp(v0, 0f, t); a.pitch = Mathf.Lerp(p0, 0.92f, t); yield return null; }
+        if (a) Destroy(a);
+    }
+    // lướt camera từ chỗ đang đứng tới chỗ đứng mới, vừa đi vừa quay về điểm nhìn (thay cho dịch chuyển tức thời)
+    IEnumerator LuotToi(Vector3 toi, Vector3 nhin, float giay)
+    {
+        if (!fp || !player) yield break;
+        var tu = player.position; var nhin0 = cam ? cam.position + cam.forward * 2f : nhin;
+        for (float t = 0; t < 1; t += Time.deltaTime / giay)
+        {
+            float e = t * t * (3 - 2 * t);
+            fp.DatTuThe(Vector3.Lerp(tu, toi, e), Vector3.Lerp(nhin0, nhin, Mathf.Clamp01(e * 1.4f)));
+            yield return null;
+        }
+        fp.DatTuThe(toi, nhin);
     }
     IEnumerator Rung(float giay, float manh)
     {

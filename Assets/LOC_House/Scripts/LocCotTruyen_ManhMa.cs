@@ -11,9 +11,15 @@ using UnityEngine;
 //      8 bàn nước phòng khách — chén trà bố rót thêm mỗi sáng
 //      0 tủ đầu giường phòng Nhím — chỗ con bé ngủ, mẹ đã giấu anh nó với nó
 //  · Đủ bốn số → Khôi ghép: "Một chín tám mươi. Năm anh Phong ra đời."
+// [22/11] BỎ câu đố 4 mảnh giấy rải khắp nhà (mẹ đã nói thẳng "năm thằng cả ra đời" mà vẫn bắt nhặt 4 mảnh = kéo dài vô ích, và trái luật
+//  "chữ viết an toàn với con vong"). Mã két quay về kịch bản v3.3: dòng cuối sổ thu chi 2002, NÉT CHỮ BỐ — "4/8 Ứng cho thằng Phong … 1.980.000".
+//  Bác đã dặn "sang phòng bố mẹ xem giấy tờ"; thử két → Khôi nghĩ tới chỗ để giấy tờ (phòng làm việc của bố); đọc sổ → độc thoại
+//  "Anh mất sáu năm rồi… năm nay anh hai mươi hai" → người chơi tự ghép 1980. Két vẫn nhận 1980 bất cứ lúc nào.
+//  Tiếng đập cửa sắt giữ lại, nhưng Khôi coi là nghe nhầm (tới nơi: khoá ngoài, im re).
 public partial class LocCotTruyen
 {
     LocVatPham vpGiayKet, vpGiayKetTui, vpManh1;
+    const bool dungCauDo4Manh = false;   // [22/11] giữ code cũ để phòng khi nhóm muốn quay lại
     public static LocVatPham GiayKet => I ? I.vpGiayKet : null;
     const string GIAY_ME = "<i>Gấp tư, để dưới hộp phấn. Chữ mẹ, nhỏ, đều.</i>\n\nÔng hay quên mã két.\nEm không ghi thẳng ra nữa — người ngoài đọc được.\n\nMã là <b>năm thằng cả ra đời</b>.\nÔng mà quên cả năm ấy thì em giấu bốn số ở bốn chỗ còn giữ hơi nó:\n\n   — chỗ em ghi khoản để riêng cho nó,\n   — cái bàn hai anh em ngồi học chung,\n   — chỗ ông rót thêm chén trà mỗi sáng,\n   — và chỗ con Nhím ngủ, cho em nhớ mình đã giấu nó với con bé.\n\nĐọc xong thì để lại chỗ cũ.";
     static readonly string[] MANH_ID = { "manh_ma_1", "manh_ma_2", "manh_ma_3", "manh_ma_4" };
@@ -30,6 +36,7 @@ public partial class LocCotTruyen
         // [14/11] sang Đêm 2: giấy mã két hết tác dụng → bỏ khỏi túi (két đã mở, cửa hầm đã mở ở Đêm 1)
         if (LocMa.dem >= 2) { LocTui.Bo("giay_ket"); LocTui.Bo("giay_ket_tui"); foreach (var id in MANH_ID) LocTui.Bo(id); return; }
         if (LocMa.dem != 1) return;
+        if (!dungCauDo4Manh) return;   // [22/11] tắt câu đố 4 mảnh
         // bản tờ giấy của mẹ trong túi: đọc ở bàn trang điểm xong thì Khôi cầm theo (Dem1ManhMa)
         vpGiayKetTui = MonAn(transform, "giay_ket_tui", "tờ giấy của mẹ", "Tờ giấy gấp tư lấy ở bàn trang điểm, chữ mẹ. Mã két.", 0, new[] { GIAY_ME });
         // số thứ nhất: mảnh giấy kẹp bìa sổ thu chi — đọc sổ là lấy luôn vào túi (Dem1ManhMa)
@@ -157,7 +164,7 @@ public partial class LocCotTruyen
                 {
                     LocTui.Dat("go_ham");
                     Dap(0.75f, 0.55f);
-                    StartCoroutine(NoiSau(2.6f, "...Tiếng gì dưới nhà?", "Như ai đập cửa sắt."));
+                    StartCoroutine(NoiSau(2.6f, "...Tiếng gì dưới nhà?", "Như ai đập cửa sắt.", "...Chắc nhà bên."));
                 }
             }
             else if (!LocTui.Co("go_ham_2"))
@@ -167,14 +174,20 @@ public partial class LocCotTruyen
                 {
                     LocTui.Dat("go_ham_2");
                     Dap(0.6f, 1f);
-                    StartCoroutine(NoiSau(2.4f, "Lại nữa.", "Phía sau bếp."));
+                    StartCoroutine(NoiSau(2.4f, "Lại nữa.", "Phía sau bếp.", "...Hay mình nghe nhầm."));
                 }
             }
         }
         // đọc sổ thu chi: thấy số thứ nhất kẹp bìa
         // (theo túi chứ không theo cờ đã-thấy → save cũ đã đọc trước bản này vẫn được bỏ vào túi)
         if (LocTui.Co("ket_mo") || LocTui.Mo) return;
-        if (vpManh1 && LocTui.Co("doc:so_thu_chi_2002") && !LocTui.CoMon(MANH_ID[0]))
+        // [22/11] đọc xong sổ thu chi (gấp sổ lại) → Khôi ngẫm dòng cuối của bố
+        if (LocTui.Co("doc:so_thu_chi_2002") && !LocTui.Co("thay_dong_bo") && !LocTui.DangNoi)
+        {
+            LocTui.Dat("thay_dong_bo");
+            LocTui.Noi("Dòng cuối không phải chữ mẹ. Chữ bố.", "Ứng cho anh Phong?", "Anh mất sáu năm rồi.", "...Còn sống thì năm nay anh hai mươi hai.");
+        }
+        if (dungCauDo4Manh && vpManh1 && LocTui.Co("doc:so_thu_chi_2002") && !LocTui.CoMon(MANH_ID[0]))
         {
             LocTui.Them(vpManh1);
             if (!LocTui.Co("thay_so_1")) { LocTui.Dat("thay_so_1"); LocTui.Noi("Có mảnh giấy kẹp bìa sổ. Cầm theo.", "Một.", "...Năm nào mẹ cũng để riêng tiền cho anh."); }
@@ -187,7 +200,7 @@ public partial class LocCotTruyen
             if (!LocTui.DangNoi) LocTui.Noi("Cầm theo tờ giấy của mẹ.");
         }
         // đủ bốn mảnh → Khôi ghép mã
-        if (!LocTui.Co("ghep_ma") && !LocTui.Co("ket_mo") && SoManh() >= 4 && !LocFirstPerson.khoa && !LocTui.Mo && !LocTui.DangNoi)
+        if (dungCauDo4Manh && !LocTui.Co("ghep_ma") && !LocTui.Co("ket_mo") && SoManh() >= 4 && !LocFirstPerson.khoa && !LocTui.Mo && !LocTui.DangNoi)
         {
             LocTui.Dat("ghep_ma");
             LocTui.Noi("Một. Chín. Tám. Không.", "Một chín tám mươi.", "...Năm anh Phong ra đời.");

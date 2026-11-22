@@ -138,6 +138,24 @@ public class LocTay : MonoBehaviour
     static (Vector3, Quaternion) TayTraiGiu() => (new Vector3(-0.09f, -0.17f, 0.46f), Quaternion.LookRotation(new Vector3(0.15f, -0.2f, 1f), new Vector3(-0.35f, 1f, 0f)));   // cẳng tay lọt khung (FOV dọc 70°)
     public static Vector3 CangTayTrai => I && I.trai ? I.trai.TransformPoint(new Vector3(0, 0.035f, -0.12f)) : Vector3.zero;
 
+    // [22/11] đoạn hoảng loạn Đêm 2: Khôi chạy — hai tay nắm hờ đánh ngược nhịp nhau ở mép dưới khung hình, theo nhịp bước chân
+    //  (pha lấy từ LocFirstPerson.phaBuoc: mỗi nửa chu kỳ một bước). Giữ tới khi thoi() đúng.
+    public static IEnumerator ChayTay(System.Func<bool> thoi)
+    {
+        if (!I || !I.phai || !I.trai) yield break;
+        var r = I.StartCoroutine(I.Lam(false, () => DanhTay(false), "Nam", 0, null, thoi));
+        yield return I.Lam(true, () => DanhTay(true), "Nam", 0, null, thoi);
+        yield return r;
+    }
+    static (Vector3, Quaternion) DanhTay(bool laTrai)
+    {
+        float s = Mathf.Sin(LocFirstPerson.phaBuoc) * (laTrai ? -1f : 1f);   // tay trái ngược nhịp tay phải
+        float len = Mathf.Max(0f, s);                                         // tay vung ra trước thì nhấc lên, lùi về thì khuất xuống mép
+        var p = new Vector3((laTrai ? -0.20f : 0.20f) - (laTrai ? -0.03f : 0.03f) * len, -0.36f + 0.13f * len, 0.30f + 0.10f * s);
+        var huong = new Vector3(laTrai ? 0.25f : -0.25f, 0.55f + 0.25f * s, 1f);
+        return (p, Quaternion.LookRotation(huong.normalized, new Vector3(laTrai ? -0.6f : 0.6f, 1f, -0.3f)));
+    }
+
     // thắp hương: chắp tay kẹp ba nén hương trước mặt, vái ba lần
     public static IEnumerator ThapHuong(float giay)
     {
@@ -195,23 +213,38 @@ public class LocTay : MonoBehaviour
         if (I.amTra) I.amTra.SetActive(false);
     }
 
+    // [22/11] cảnh cổng sáng mùng một: Khôi ôm cái hũ — hai tay "Cam" ôm hai bên hũ (vat), giữ tới khi thoi()
+    public static IEnumerator OmVat(Transform vat, float caoTay, float rong, System.Func<bool> thoi)
+    {
+        if (!I || !vat) yield break;
+        var cam = I.transform.parent;
+        var r = I.StartCoroutine(I.Lam(false, () => I.Toi(vat.position + Vector3.up * caoTay + cam.right * rong, false, 0.10f), "Cam", 0, null, thoi));
+        yield return I.Lam(true, () => I.Toi(vat.position + Vector3.up * caoTay - cam.right * rong, true, 0.10f), "Cam", 0, null, thoi);
+        yield return r;
+    }
+
     // Bad đường (c), sáng mùng một: một bàn tay qua cửa ngách cổng, ngửa ra; Khôi đưa cái hũ; tay khép lại, rút ra cùng cái hũ.
-    //  cho: chỗ lòng bàn tay thầy (thế giới) · vao: hướng tay thò vào (từ ngoài đường vào sân) · hu: bản sao hình cái hũ (con của khung tay Khôi lúc đưa)
-    public static IEnumerator TayThayNhanHu(Vector3 cho, Vector3 vao, GameObject hu)
+    //  [22/11] tách hai pha cho cảnh cổng có lựa chọn: TayThayVao (thò vào, ngửa, đứng chờ) → TayThayNhan (nhận hũ, rút) hoặc TayThayRut (rút tay không)
+    static Vector3 tTrong, tNgoai, tVao;
+    public static IEnumerator TayThayVao(Vector3 cho, Vector3 vao)
     {
         if (!I || !I.tayThay) yield break;
         var k = I.tayThay; var xs = I.xuongThay; var tt = I.ttThay;
-        vao.y = 0; vao.Normalize();
+        vao.y = 0; vao.Normalize(); tVao = vao;
         var xoay = Quaternion.LookRotation(vao, Vector3.down);         // ngửa bàn tay: mu hướng xuống
-        Vector3 ngoai = cho - vao * 0.45f, trong = cho - vao * 0.08f;
+        tNgoai = cho - vao * 0.45f; tTrong = cho - vao * 0.08f;
         k.gameObject.SetActive(true); DatTT(xs, tt, I.TT("Xin"), I.TT("Xin"), 1);
-        for (float t = 0; t < 1; t += Time.deltaTime / 1.1f) { k.SetPositionAndRotation(Vector3.Lerp(ngoai, trong, Em(t)), xoay); yield return null; }
-        yield return new WaitForSeconds(1.2f);
+        for (float t = 0; t < 1; t += Time.deltaTime / 1.1f) { k.SetPositionAndRotation(Vector3.Lerp(tNgoai, tTrong, Em(t)), xoay); yield return null; }
+        k.SetPositionAndRotation(tTrong, xoay);
+    }
+    public static IEnumerator TayThayNhan(Vector3 cho, GameObject hu)
+    {
+        if (!I || !I.tayThay) yield break;
+        var k = I.tayThay; var xs = I.xuongThay; var tt = I.ttThay;
         if (hu)   // hai tay Khôi đưa cái hũ tới lòng bàn tay thầy
         {
             var cam = I.transform.parent; hu.SetActive(true);
-            Vector3 dau = cam.TransformPoint(new Vector3(0, -0.30f, 0.40f)), cuoi = cho + Vector3.up * 0.03f;
-            hu.transform.position = dau;
+            Vector3 dau = hu.transform.position, cuoi = cho + Vector3.up * 0.03f;
             float tDua = 0; bool xong = false;
             I.StartCoroutine(Dua());
             IEnumerator Dua()
@@ -227,7 +260,21 @@ public class LocTay : MonoBehaviour
         }
         for (float t = 0; t < 1; t += Time.deltaTime / 0.5f) { DatTT(xs, tt, I.TT("Xin"), I.TT("Cam"), Em(t)); yield return null; }
         yield return new WaitForSeconds(0.5f);
-        for (float t = 0; t < 1; t += Time.deltaTime / 1.2f) { k.position = Vector3.Lerp(trong, ngoai - vao * 0.4f, Em(t)); yield return null; }
+        yield return TayThayRut();
+    }
+    public static IEnumerator TayThayRut()
+    {
+        if (!I || !I.tayThay || !I.tayThay.gameObject.activeSelf) yield break;
+        var k = I.tayThay; var tu = k.position;
+        for (float t = 0; t < 1; t += Time.deltaTime / 1.2f) { k.position = Vector3.Lerp(tu, tNgoai - tVao * 0.4f, Em(t)); yield return null; }
         k.gameObject.SetActive(false);
+    }
+    public static IEnumerator TayThayNhanHu(Vector3 cho, Vector3 vao, GameObject hu)
+    {
+        if (!I || !I.tayThay) yield break;
+        yield return TayThayVao(cho, vao);
+        yield return new WaitForSeconds(1.2f);
+        if (hu) { var cam = I.transform.parent; hu.SetActive(true); hu.transform.position = cam.TransformPoint(new Vector3(0, -0.30f, 0.40f)); }
+        yield return TayThayNhan(cho, hu);
     }
 }

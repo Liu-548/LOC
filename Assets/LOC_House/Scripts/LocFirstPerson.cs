@@ -20,7 +20,13 @@ public class LocFirstPerson : MonoBehaviour
     Vector3 vNgang; float camYV, dip, dipV, roll; bool chamDatTruoc = true;
     string goiY = "";   // dòng gợi ý "[E] ..." khi đang nhìn cửa/công tắc
     // [27/10 chơi thử] nhảy (Space) · tự cúi đầu khi phía trước vướng đầu mà thân lọt (gầm thang hầm, mép sàn lên gác) · chấm giữa màn hình
-    public float nhayCao = 0.45f, cuiCao = 1.2f;
+    public float cuiCao = 1.2f;   // [22/11] bỏ nhảy (Space) — game không cần nhảy
+    // [22/11] chạy bắt buộc (đoạn hoảng loạn Đêm 2: Khôi chạy lên phòng em): tốc độ chạy, lắc đầu mạnh và nhanh hơn, người đổ về trước, góc nhìn rộng ra
+    public static bool chay;
+    // [22/11] cảnh cổng sáng mùng một: chỉ cho tương tác các vật được phép (cửa, công tắc vẫn dùng được); null = như thường
+    public static System.Func<LocTuongTac, bool> chiChoVat;
+    public static float phaBuoc;   // pha bước chân (LocTay đánh tay khi chạy)
+    float fovGoc = -1f, chayW; bool fovDoi;
     public static bool chamGiua = true;
     bool tuCui; float hetCui;
     public string GoiYDangHien => goiY;   // tự kiểm đọc
@@ -41,7 +47,7 @@ public class LocFirstPerson : MonoBehaviour
     public static string chuGiua;       // chữ trắng giữa màn hình (Death Ending)
     static string phuDe; static bool phuDeNghieng; static float phuDeHet;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void Reset0() { khoa = false; den = 0; chuGiua = null; phuDe = null; ngoi = false; boQua = false; thoaiDen = 0; }
+    public static void Reset0() { chiChoVat = null; chay = false; khoa = false; den = 0; chuGiua = null; phuDe = null; ngoi = false; boQua = false; thoaiDen = 0; }
     // nghieng = độc thoại nội tâm (chữ nghiêng, xám nhạt, không tên) — kịch bản 6.2
     public static void PhuDe(string s, float giay, bool nghieng = true) { phuDe = s; phuDeNghieng = nghieng; phuDeHet = Time.time + giay * nhanChu; }
     // [1/11] click chuột trái = sang câu thoại tiếp (giữ Enter = bỏ qua cả đoạn — LocCotTruyen/LocXeBuyt)
@@ -78,6 +84,15 @@ public class LocFirstPerson : MonoBehaviour
         pitch = Mathf.Clamp(-Mathf.Atan2(d.y, dp.magnitude) * Mathf.Rad2Deg, -85, 85);
         if (cam) cam.localEulerAngles = new Vector3(pitch, 0, 0);
         vy = 0; vNgang = Vector3.zero; dip = dipV = 0;
+    }
+
+    // [22/11] dừng chạy ngay (cảnh khoá tiếp quản camera): trả góc nhìn, bỏ đổ người
+    public void HetChay()
+    {
+        chay = false; chayW = 0;
+        var cm = cam ? cam.GetComponent<Camera>() : null;
+        if (cm && fovDoi && fovGoc > 0) cm.fieldOfView = fovGoc;
+        fovDoi = false;
     }
 
     int buocTruoc;
@@ -135,10 +150,11 @@ public class LocFirstPerson : MonoBehaviour
             var d = hit.collider.GetComponentInParent<LocDoor>();
             var tt = hit.collider.GetComponentInParent<LocTuongTac>();   // [6/10] món đồ, két sắt…
             if (tt && (tt.GoiY.Length == 0 || !tt.NhanTai(hit.point))) tt = null;   // [27/10] vật to: chỉ vùng bấm thật
+            if (tt && chiChoVat != null && !chiChoVat(tt)) tt = null;
             if (d && tt) { if (tt.transform.IsChildOf(d.transform)) d = null; else tt = null; }   // món nằm trong ngăn kéo/cánh tủ → món; cánh két nằm trong két → cánh
             var c = d || tt ? null : hit.collider.GetComponentInParent<LocCongTac>();
-            var h = d || tt || c ? null : hit.collider.GetComponentInParent<LocHuCot>();
-            var nc = d || tt || c || h ? null : hit.collider.GetComponentInParent<LocNhimChau>();   // [5/10] chậu nước: [E] Thay khăn
+            var h = d || tt || c || chiChoVat != null ? null : hit.collider.GetComponentInParent<LocHuCot>();
+            var nc = d || tt || c || h || chiChoVat != null ? null : hit.collider.GetComponentInParent<LocNhimChau>();   // [5/10] chậu nước: [E] Thay khăn
             if (tt) goiY = tt.GoiY;
             if (h) goiY = h.GoiY;
             if (nc) goiY = nc.GoiY;
@@ -156,11 +172,12 @@ public class LocFirstPerson : MonoBehaviour
         bool dungYen = DangHoiThoai;   // [3/11] đang hội thoại: không đi, không nhảy
         float f = dungYen ? 0 : (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
         float r = dungYen ? 0 : (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
-        var mv = (transform.forward * f + transform.right * r).normalized * speed * (ngoi ? 0.5f : k.leftShiftKey.isPressed ? 1.8f : 1f);
+        if (chay) { ngoi = false; if (f < 0) f = 0; }   // [22/11] đang chạy lên phòng em: không ngồi, không lùi
+        var mv = (transform.forward * f + transform.right * r).normalized * speed * (chay ? 2.1f : ngoi ? 0.5f : k.leftShiftKey.isPressed ? 1.8f : 1f);
         // [19/11] không đổi vận tốc tức thì: ~0,2 s để đạt tốc độ, dừng hơi trễ hơn một chút (quán tính thân người)
         vNgang = Vector3.Lerp(vNgang, mv, 1f - Mathf.Exp(-(mv.sqrMagnitude > vNgang.sqrMagnitude ? 11f : 9f) * Time.deltaTime));
         mv = vNgang;
-        if (cc.isGrounded) vy = !ngoi && !tuCui && !dungYen && k.spaceKey.wasPressedThisFrame ? Mathf.Sqrt(2f * -Physics.gravity.y * nhayCao) : -1f;   // [27/10] Space nhảy (không nhảy khi ngồi/cúi)
+        if (cc.isGrounded) vy = -1f;   // [22/11] bỏ nhảy
         else { if (vy > 0 && (cc.collisionFlags & CollisionFlags.Above) != 0) vy = 0; vy += Physics.gravity.y * Time.deltaTime; }   // đụng trần thì rơi xuống ngay
         float vyTruoc = vy;
         cc.Move((mv + Vector3.up * vy) * Time.deltaTime);
@@ -172,15 +189,22 @@ public class LocFirstPerson : MonoBehaviour
         // lắc: pha chạy theo quãng đường thật đi được (đâm tường thì không lắc), ~1,9 bước/giây khi đi thường
         float v = new Vector2(cc.velocity.x, cc.velocity.z).magnitude;
         lacW = Mathf.MoveTowards(lacW, cc.isGrounded && v > 0.3f ? 1 : 0, Time.deltaTime * 4f);
-        pha += v * Time.deltaTime * 2.7f;
+        chayW = Mathf.MoveTowards(chayW, chay ? 1f : 0f, Time.deltaTime * 2.5f);
+        pha += v * Time.deltaTime * (2.7f + 0.6f * chayW); phaBuoc = pha;
         int buoc = Mathf.FloorToInt(pha / Mathf.PI);   // [1/11] tiếng bước chân: mỗi nửa chu kỳ lắc đầu là một bước
-        if (buoc != buocTruoc) { buocTruoc = buoc; if (lacW > 0.5f) LocAm.BuocChan(transform.position, ngoi ? 0.12f : k.leftShiftKey.isPressed ? 0.45f : 0.3f); }
-        float a = lac * lacW * (ngoi ? 0.5f : 1f);
+        if (buoc != buocTruoc) { buocTruoc = buoc; if (lacW > 0.5f) LocAm.BuocChan(transform.position, ngoi ? 0.12f : chay ? 0.6f : k.leftShiftKey.isPressed ? 0.45f : 0.3f); }
+        float a = Mathf.Max(lac, 0.6f * chayW) * lacW * (ngoi ? 0.5f : 1f) * (1f + 1.3f * chayW);   // chạy: lắc mạnh hơn (tắt lắc trong cài đặt vẫn lắc nhẹ khi chạy để thấy là đang chạy)
         // [19/11] lên xuống theo sin² (mượt, thấp nhất đúng lúc chân chạm đất) thay vì |sin| có góc nhọn · nghiêng đầu ±0,35° theo bước · đứng yên thì thở
         float sp = Mathf.Sin(pha), tho = (1f - lacW) * Mathf.Sin(Time.time * 1.55f) * 0.0022f;
         roll = Mathf.Lerp(roll, sp * 0.35f * a, 1f - Mathf.Exp(-12f * Time.deltaTime));
         cam.localPosition = new Vector3(camX + sp * 0.006f * a, camY + sp * sp * 0.014f * a - 0.007f * a + tho + dip, cam.localPosition.z);
-        cam.localEulerAngles = new Vector3(pitch, 0, roll);
+        cam.localEulerAngles = new Vector3(pitch + 4f * chayW * lacW, 0, roll * (1f + chayW));   // chạy: người đổ về trước
+        var cm = cam.GetComponent<Camera>();
+        if (cm && (chayW > 0f || fovDoi))   // chỉ đụng tới FOV khi đang/vừa chạy (giấc mơ, cảnh cận mặt tự đặt FOV riêng)
+        {
+            if (!fovDoi) fovGoc = cm.fieldOfView;
+            fovDoi = chayW > 0f; cm.fieldOfView = fovGoc + 7f * chayW;
+        }
     }
 
     // [27/10 chơi thử] "kẹt đầu khi xuống hầm / lên gác": khối người chơi cao 1,65 vướng mép sàn trên đầu ở cầu thang → tự cúi xuống cuiCao

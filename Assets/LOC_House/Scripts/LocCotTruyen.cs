@@ -451,7 +451,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         Dem3V34();
         if (LocTui.Co("doc:sach_gia_le") && !LocTui.Co("diem_luu_2") && !LocTui.Mo) DiemLuu("diem_luu_2");
         if (gio == 0) { gio = 9; for (int g = 10; g <= gioHet; g++) if (LocTui.Co("gio" + g)) gio = g; if (gio == 9) StartCoroutine(Go(9)); }
-        if (LocFirstPerson.khoa || LocMenu.DangChe || LocNhim.dangCanh || gio >= gioHet) return;
+        if (LocFirstPerson.khoa || LocMenu.DangChe || LocNhim.dangCanh || dangKet || gio >= gioHet) return;   // [22/11] phần kết (cảnh cổng cho đi lại) không chạy đồng hồ
         if ((tDongHo += Time.deltaTime) < phutMoiTieng * 60f) return;
         tDongHo = 0; gio++; LocTui.Dat("gio" + gio); StartCoroutine(Go(gio));
         if (gio >= gioHet) StartCoroutine(BadA());

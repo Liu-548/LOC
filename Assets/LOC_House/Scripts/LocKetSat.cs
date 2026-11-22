@@ -17,8 +17,8 @@ public class LocKetSat : LocTuongTac
         if (!canh || !canh.khoa) return;
         LocTui.Dat("thu_ket");
         // [14/11] lần đầu chưa đọc giấy của mẹ: chỉ nghĩ, chưa mở bàn phím → hướng sang đồ của mẹ (câu đố 4 số — LocCotTruyen_ManhMa.cs)
-        if (LocCotTruyen.GiayKet && !LocTui.Co("doc:giay_ket") && !daNoi) { daNoi = true; LocTui.Noi("Khóa số.", "Bố hay quên mã lắm.", "Mẹ thế nào cũng ghi lại ở đâu đó."); return; }
-        if (!daNoi) { daNoi = true; LocTui.Noi("Khóa số.", "Mã gì đây."); }   // [8/10] mở gợi ý H mã két
+        // [22/11] bỏ câu đố 4 mảnh: lần đầu nghĩ tới chỗ bố mẹ để giấy tờ (sổ thu chi), vẫn mở bàn phím luôn
+        if (!daNoi) { daNoi = true; LocTui.Noi(LocTui.Co("doc:so_thu_chi_2002") ? new[] { "Khóa số." } : new[] { "Khóa số. Mã gì đây.", "Bố hay quên mã lắm. Thế nào cũng ghi đâu đó.", "...Giấy tờ nhà mình toàn để bên phòng làm việc." }); }
         nhap = ""; dangNhap = true; LocFirstPerson.khoa = true; LocMa.tamDung = true;
     }
 
@@ -26,6 +26,7 @@ public class LocKetSat : LocTuongTac
     static readonly Key[] soNp = { Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
 
     void Dong() { dangNhap = false; LocFirstPerson.khoa = false; LocMa.tamDung = false; }
+    public void DongBanPhim() { if (dangNhap) Dong(); }   // [22/11] tự kiểm: thử két lần đầu rồi đóng bàn phím
 
     void Update()
     {
