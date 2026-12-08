@@ -10,7 +10,7 @@ using UnityEngine;
 public static class LocMaNu
 {
     // [23/10 c] tự dựng lại vật liệu MỘT lần sau khi Unity biên dịch bản script mới (khỏi phải chạy menu tay)
-    const string VER = "MaNu-v15-mat-noi";
+    const string VER = "MaNu-v17-toc-ao-tay-22-11";
     static LocMaNu()
     {
         if (EditorPrefs.GetString("LOC_MaNu_Ver") == VER) return;
@@ -78,12 +78,13 @@ public static class LocMaNu
             {
                 var mv = Hon(tenMat, tex, 1f, 3001);
                 mv.SetFloat("_FadeStart", -0.04f); mv.SetFloat("_FadeEnd", 0.12f); mv.SetFloat("_NoiseAmp", 0.05f); mv.SetFloat("_FlickerAmount", 0f);
+                mv.SetColor("_BaseColor", Color.white);   // [22/11] tay áo dài mới: texture đã cùng màu ngà ố với váy (LOC_Nguon/MaNu_v2)
                 EditorUtility.SetDirty(mv); Gan(tenFbx, mv);
             }
             Gan("MaNu_Mong", Hon("M_MaNu_Mong", null, 0.85f, 3001, mauNen: new Color(0.015f, 0.016f, 0.014f)));
             var mMat = Hon("M_MaNu_Mat", "MaNu_Dau_Mau_1024.png", 1.0f, 3002, rim: 0.10f, mau: true, cull: 2);
-            mMat.SetColor("_BaseColor", new Color(1.62f, 1.55f, 1.55f, 1f));
-            mMat.SetFloat("_Contrast", 1.45f); mMat.SetFloat("_RedBoost", 1f);   // [23/10] mặt nổi bật: tương phản + máu đỏ đậm   // [23/10] mặt đặc + tự sáng hơn: thấy rõ lúc mất điện
+            mMat.SetColor("_BaseColor", new Color(1.15f, 1.15f, 1.15f, 1f));   // [21/11] mặt xám xanh theo bản duyệt (bỏ mặt máu đỏ)
+            mMat.SetFloat("_Contrast", 1.15f); mMat.SetFloat("_RedBoost", 0f);   // [23/10] mặt nổi bật: tương phản + máu đỏ đậm   // [23/10] mặt đặc + tự sáng hơn: thấy rõ lúc mất điện
             mMat.SetFloat("_BackDark", 1); mMat.SetFloat("_BackZ0", 0.06f); mMat.SetFloat("_BackZ1", 0.03f); EditorUtility.SetDirty(mMat);
             Gan("MaNu_Dau", mMat);
             Gan("MaNu_DaDau", Hon("M_MaNu_DaDau", null, 0.92f, 3003, rim: 0f, mauNen: new Color(0.004f, 0.004f, 0.005f), zwrite: false, cull: 2));

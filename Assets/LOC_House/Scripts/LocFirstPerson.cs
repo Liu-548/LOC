@@ -151,10 +151,11 @@ public class LocFirstPerson : MonoBehaviour
             var tt = hit.collider.GetComponentInParent<LocTuongTac>();   // [6/10] món đồ, két sắt…
             if (tt && (tt.GoiY.Length == 0 || !tt.NhanTai(hit.point))) tt = null;   // [27/10] vật to: chỉ vùng bấm thật
             if (tt && chiChoVat != null && !chiChoVat(tt)) tt = null;
+            if (chay) tt = null;   // [08/12] đang chạy lên phòng em (Đêm 2 hoảng loạn / Đêm 3 sau hé hũ): chỉ cửa, công tắc
             if (d && tt) { if (tt.transform.IsChildOf(d.transform)) d = null; else tt = null; }   // món nằm trong ngăn kéo/cánh tủ → món; cánh két nằm trong két → cánh
             var c = d || tt ? null : hit.collider.GetComponentInParent<LocCongTac>();
-            var h = d || tt || c || chiChoVat != null ? null : hit.collider.GetComponentInParent<LocHuCot>();
-            var nc = d || tt || c || h || chiChoVat != null ? null : hit.collider.GetComponentInParent<LocNhimChau>();   // [5/10] chậu nước: [E] Thay khăn
+            var h = d || tt || c || chiChoVat != null || chay ? null : hit.collider.GetComponentInParent<LocHuCot>();
+            var nc = d || tt || c || h || chiChoVat != null || chay ? null : hit.collider.GetComponentInParent<LocNhimChau>();   // [5/10] chậu nước: [E] Thay khăn
             if (tt) goiY = tt.GoiY;
             if (h) goiY = h.GoiY;
             if (nc) goiY = nc.GoiY;

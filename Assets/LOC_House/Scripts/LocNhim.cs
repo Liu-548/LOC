@@ -441,7 +441,7 @@ public class LocNhim : MonoBehaviour
         TatCanh(false);
     }
     // [22/11] chạy lên phòng em — người chơi điều khiển; lạc quá 90 s thì đưa thẳng tới cửa như bản cũ (không kẹt)
-    IEnumerator ChayLenPhong()
+    public IEnumerator ChayLenPhong()   // [2/12] LocMa dùng lại cho Đêm 3 (hé hũ → chạy lên phòng em)
     {
         LocFirstPerson.khoa = false; LocFirstPerson.chay = true; LocMa.tamDung = true;
         AudioSource thoDoc = null;
@@ -482,7 +482,7 @@ public class LocNhim : MonoBehaviour
         if (a) Destroy(a);
     }
     // lướt camera từ chỗ đang đứng tới chỗ đứng mới, vừa đi vừa quay về điểm nhìn (thay cho dịch chuyển tức thời)
-    IEnumerator LuotToi(Vector3 toi, Vector3 nhin, float giay)
+    public IEnumerator LuotToi(Vector3 toi, Vector3 nhin, float giay)
     {
         if (!fp || !player) yield break;
         var tu = player.position; var nhin0 = cam ? cam.position + cam.forward * 2f : nhin;
@@ -501,6 +501,30 @@ public class LocNhim : MonoBehaviour
         for (float t = 0; t < giay; t += Time.deltaTime)
         { cam.localRotation = r0 * Quaternion.Euler(Random.Range(-manh, manh), Random.Range(-manh, manh), 0); yield return null; }
         cam.localRotation = r0;
+    }
+
+    // ───────── [2/12] Đêm 3, ma vừa biến khỏi phòng: Khôi lao tới giường hỏi han, trấn an em.
+    //  Em vẫn ngủ — không thấy, không biết gì (chỉ trở mình, mê ngủ gọi mẹ). Chỉ mình Khôi lo, hoảng.
+    public IEnumerator HoiHanSauMa()
+    {
+        BatCanh(); Ngu(0f);
+        if (head) yield return LuotToi(choThayKhan, head.position + Vector3.up * 0.04f, 1.1f);
+        StartCoroutine(Rung(1.4f, 0.45f));   // tay chân còn run
+        yield return Noi("KHÔI", "Nhím... Nhím ơi.", 1f, 0.5f);
+        yield return Noi("KHÔI", "Em có sao không...", 1f, 0.3f);
+        if (head) yield return LocTay.MotTay(head.position + Vector3.up * 0.06f, 1.4f, "Xoe");   // áp tay lên trán em
+        Clip("Nam_TroMinh", 0.4f); if (sotSoat) am.PlayOneShot(sotSoat, 0.5f);
+        yield return new WaitForSeconds(1.2f);
+        yield return Noi("NHÍM", "...ưm... mẹ...", 0.9f, 0.6f, true);   // mê ngủ
+        Clip("Nam_Ngu", 0.8f, TocTho);
+        foreach (var c in new[] { "Vẫn ngủ.", "...Nó không thấy gì." })
+        { LocFirstPerson.PhuDe(c, 2f); yield return new WaitForSeconds(2.2f); }
+        yield return Noi("KHÔI", "Không sao đâu. Anh đây rồi.", 1.1f, 0.4f);
+        yield return Noi("KHÔI", "Ngủ đi. Anh ở ngay đây.", 1.1f, 0.8f);
+        StartCoroutine(Rung(1.0f, 0.35f));
+        foreach (var c in new[] { "Nó đứng ngay chỗ này.", "Cúi sát xuống mặt con bé.", "...Từ lúc nào rồi.", "Thở đi. Thở.", "Phải làm cho xong. Ngay đêm nay." })
+        { float t = Mathf.Max(2f, c.Length * 0.07f); LocFirstPerson.PhuDe(c, t); yield return new WaitForSeconds(t + 0.25f); }
+        TatCanh(false);
     }
 
     // ───────── cuối Đêm 2: đi ngang cửa phòng đang hé

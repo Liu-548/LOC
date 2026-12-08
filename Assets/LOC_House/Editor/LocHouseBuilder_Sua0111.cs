@@ -219,25 +219,55 @@ public static partial class LocHouseBuilder
         }
     }
 
-    // ── 5. gói hàng Đêm 3: model gd6 bị ẩn từng phần còn lại mảnh rời rạc (dây, giấy, hộp lơ lửng) → một gói giấy dầu buộc lạt chữ thập nằm trên nền
+    // ── 5. gói hàng Đêm 3: một gói giấy dầu buộc lạt chữ thập
+    //    [22/11] treo trên cánh cổng phải, phía trong sân (chốt 19/11): quai lạt móc vào song, ngang ngực, giấy sáng hơn + nhãn son to + đèn hắt nhỏ để thấy rõ từ cửa
     static void SuaGoiHang(StringBuilder log)
     {
         var g = TatCa("VT_GoiHang").FirstOrDefault(); if (!g) return;
         foreach (Transform c in g.Cast<Transform>().ToArray()) Object.DestroyImmediate(c.gameObject);
         foreach (var c in g.GetComponents<Collider>()) Object.DestroyImmediate(c);
-        g.SetPositionAndRotation(new Vector3(5.0f, 0f, 0.45f), Quaternion.Euler(0, 15f, 0));
-        void K(string n, Vector3 tam, Vector3 co, string hex)
+        // ban đêm cổng luôn đóng và khoá (LocCotTruyen: DatNgay(false), khoá từ Đêm 2) → treo theo tư thế ĐÓNG của cánh phải (yaw 180, bản lề ở gốc cánh)
+        Vector3 pos = new Vector3(4.52f, 1.18f, -5.16f), vao = Vector3.forward;   // dự phòng nếu không thấy cánh cổng
+        var canh = TatCa("CanhCong_Phai (mở)").FirstOrDefault();
+        if (canh)
+        {
+            var lb = LocSceneAudit.LocalBounds(canh, canh);
+            var dong = Matrix4x4.TRS(canh.position, Quaternion.Euler(0, 180f, 0), Vector3.one);
+            float s = dong.MultiplyVector(Vector3.forward).z > 0 ? 1f : -1f;   // phía cục bộ quay vào sân (+z thế giới)
+            pos = dong.MultiplyPoint3x4(new Vector3(lb.center.x, 1.32f, (s > 0 ? lb.max.z : lb.min.z) + s * 0.065f));   // 1,32 m trên mặt sân: ngang ngực người đứng
+            vao = dong.MultiplyVector(new Vector3(0, 0, s)).normalized;
+        }
+        g.SetPositionAndRotation(pos, Quaternion.LookRotation(vao, Vector3.up));   // mặt trước gói (+z) nhìn vào sân
+        Transform K(string n, Vector3 tam, Vector3 co, string hex)
         {
             var k = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(k.GetComponent<Collider>());
             k.name = n; k.transform.SetParent(g, false); k.transform.localPosition = tam; k.transform.localScale = co; k.GetComponent<Renderer>().sharedMaterial = M("M_Goi_" + n, hex);
+            return k.transform;
         }
-        K("GiayDau", new Vector3(0, 0.055f, 0), new Vector3(0.34f, 0.11f, 0.25f), "#7A5A34");
-        K("Lat_Doc", new Vector3(0.06f, 0.0555f, 0), new Vector3(0.022f, 0.113f, 0.254f), "#C9B27A");
-        K("Lat_Ngang", new Vector3(0, 0.0555f, 0.02f), new Vector3(0.344f, 0.113f, 0.022f), "#C9B27A");
-        K("Nut", new Vector3(0.06f, 0.114f, 0.02f), new Vector3(0.04f, 0.008f, 0.03f), "#B9A06A");
-        K("NhanSon", new Vector3(-0.09f, 0.1115f, -0.06f), new Vector3(0.09f, 0.002f, 0.06f), "#B0302A");
-        var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.06f, 0); bc.size = new Vector3(0.4f, 0.14f, 0.32f);
-        log.AppendLine("gói hàng: dựng lại gói giấy dầu 34×25×11 cm tại (5,00 · 0 · 0,45)");
+        void Day(string n, Vector3 a, Vector3 b, float w, string hex)   // dải lạt từ a tới b
+        {
+            var d = K(n, (a + b) / 2, new Vector3(w, 0.004f, Vector3.Distance(a, b)), hex);
+            d.localRotation = Quaternion.LookRotation(b - a, Vector3.forward);
+        }
+        // gói đứng 34 × 25 × 11 cm, mặt to quay vào sân
+        K("GiayDau", Vector3.zero, new Vector3(0.34f, 0.25f, 0.11f), "#A07A48");
+        K("VetDau", new Vector3(0.08f, -0.06f, 0.0558f), new Vector3(0.10f, 0.07f, 0.002f), "#6E5030");
+        K("Lat_Doc", new Vector3(0.06f, 0, 0), new Vector3(0.022f, 0.254f, 0.114f), "#DCC890");
+        K("Lat_Ngang", new Vector3(0, 0.03f, 0), new Vector3(0.344f, 0.022f, 0.114f), "#DCC890");
+        K("Nut", new Vector3(0.06f, 0.03f, 0.062f), new Vector3(0.04f, 0.03f, 0.02f), "#C9B27A");
+        K("NhanSon", new Vector3(-0.09f, -0.055f, 0.0565f), new Vector3(0.12f, 0.075f, 0.003f), "#C2362C");
+        K("ChanNhang", new Vector3(0.185f, 0.095f, 0.02f), new Vector3(0.04f, 0.012f, 0.012f), "#A02A20");   // chân nén nhang thò khỏi góc gói
+        // quai lạt: từ nút trên đỉnh gói vắt lên song cổng phía sau
+        var moc = new Vector3(0.06f, 0.33f, -0.075f);
+        Day("Quai_A", new Vector3(0.04f, 0.125f, 0), moc + new Vector3(-0.03f, 0, 0), 0.016f, "#DCC890");
+        Day("Quai_B", new Vector3(0.08f, 0.125f, 0), moc + new Vector3(0.03f, 0, 0), 0.016f, "#DCC890");
+        K("Quai_Moc", moc + new Vector3(0, 0.008f, 0), new Vector3(0.08f, 0.016f, 0.03f), "#DCC890");
+        // đèn hắt rất nhỏ (như ánh đèn trụ cổng) — tắt cùng gói khi đã mở
+        var den = new GameObject("Den_HatGoi").AddComponent<Light>(); den.transform.SetParent(g, false);
+        den.transform.localPosition = new Vector3(0, 0.35f, 0.5f);
+        den.type = LightType.Point; den.color = new Color(1f, 0.82f, 0.6f); den.range = 1.3f; den.intensity = 0.7f; den.shadows = LightShadows.None;
+        var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.06f, 0); bc.size = new Vector3(0.42f, 0.44f, 0.22f);
+        log.AppendLine($"gói hàng: treo trên cánh cổng phải, mặt trong · tâm ({pos.x:0.00} · {pos.y:0.00} · {pos.z:0.00}) · nhìn vào ({vao.x:0.00}, {vao.z:0.00})" + (canh ? "" : " · KHÔNG thấy cánh cổng, dùng vị trí dự phòng"));
     }
 
     // ── 6. gấu bông: tay/tai là mảnh lưới rời nằm cách thân → kéo mỗi mảnh nhỏ áp vào thân (lún 3 mm)

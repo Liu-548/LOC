@@ -122,6 +122,7 @@ public static partial class LocHouseBuilder
         Moc("hầm sạch + bụi phòng Khôi + lan can");
         Sua0111();   // [1/11] sửa theo kiểm thử Major.docx + chơi tay 01/11 (LocHouseBuilder_Sua0111)
         Sua0211();   // [2/11] sửa theo khu: bàn thờ vong, bếp, nồi to, chén vỡ hầm (LocHouseBuilder_Sua0211)
+        Sua0812();   // [08/12] ánh hắt ở két sắt, tủ hồ sơ, cửa sắt giếng trời, công tắc hầm (LocHouseBuilder_Sua0812)
         Moc("Sua0111 + Sua0211");
         LocNhayCua.Sua();   // [1/10] mặt đồng phẳng chồng nhau (cả nhà + từng cửa ở tư thế còn lại) → đẩy bên nhỏ ra trước 0,8 mm
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
@@ -1045,7 +1046,7 @@ public static partial class LocHouseBuilder
         Decal("Decal_VetButSap.png", "M_Decal_VetButSap", W - 0.005f, y + 0.2f, 10.35f, -90, 0.62f, 0.465f);   // nét bút sáp của Nhím ở chân tường
         A("DongPhuc_Treo", W, 11.9f, y + 1.42f, -90, pivot: true);   // áo trắng, quần xanh, khăn quàng đỏ treo mắc
         Decal("Decal_VachChieuCao.png", "M_Decal_VachChieuCao", 3.205f, y + 0.45f, 8.82f, 90, 0.24f, 0.95f);   // vạch đo chiều cao Nhím, cạnh khung cửa phòng — [23/10] sang phía mép tự do (trước nằm sau cánh mở, bị cánh quét qua)
-        A("TuNhua_Nhim", W - 0.2f, 11.0f, y, -90);
+        var tuNhua = A("TuNhua_Nhim", W - 0.2f, 11.0f, y, -90);
         // góc học tập sát tường sau (z 12,4): đồ chơi lớn | rổ đồ chơi | bàn học | cặp sách
         A("DoChoi_Lon", 4.75f, 12.28f, y);
         RoDoChoiNhim(5.35f, 12.22f, y);
@@ -1057,7 +1058,9 @@ public static partial class LocHouseBuilder
         A("BinhNuocHocSinh", 6.27f, 12.3f, y + 0.645f, 30);
         A("CapSach_TieuHoc", 6.72f, 12.24f, y, 90);
         KeSachNhim(6.15f, 12.4f, y + 1.02f, 180);
-        DW("Decal_Sticker_TuNhua.png", "M_Decal_Sticker", 7.2f, y + 0.55f, 11.0f, -90, 0.4f, 0.4f, true);   // hình dán trên cánh tủ nhựa, một góc bong
+        // [2/12] hình dán trên CÁNH tủ nhựa (cánh chỉ cao 0,02–0,42 m; trước đặt ở 0,55–0,95 m = trước ngăn để trống → lơ lửng).
+        //  Dựng làm con của tủ để GanLopMongVaoCanh gắn hẳn vào cánh — mở cánh thì hình đi theo.
+        { var cu = cur; if (tuNhua) cur = tuNhua.transform; DW("Decal_Sticker_TuNhua.png", "M_Decal_Sticker", 7.198f, y + 0.07f, 11.0f, -90, 0.28f, 0.28f, true); cur = cu; }
         DW("Decal_TranhSap_2.png", "M_Decal_TranhSap2", W - 0.004f, y + 0.95f, 10.35f, -90, 0.36f, 0.48f, true);
         A("MocDongPhuc", W - 0.06f, 11.9f, y + 1.5f, -90, top: true);
         A("TranhSap_Nhim", 6.4f, 8.51f, y + 1.35f, 0, top: true);      // tranh sáp dán trên đầu giường

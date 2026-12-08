@@ -16,8 +16,11 @@ using UnityEngine;
 //  Kết quả: LOC_KiemTra/DemN/log.txt. Đêm 3 chọn [F] Xé giấy niêm (Good) ở chỗ rẽ cuối.
 public class LocTuKiemDem : MonoBehaviour
 {
-    const string KEY = "LOC_TuKiemDem";
+    const string KEY = "LOC_TuKiemDem", KEY_NOI = "LOC_TuKiemNoiMach";
     public int dem;
+    // [08/12] chơi thử nối mạch: Đêm 1 → giấc mơ → Đêm 2 → Đêm 3 → kết trong MỘT lần Play, bỏ rà vật, chụp ảnh ngay trước mỗi lần bấm E
+    public bool noiMach; int buoc; bool dangMoTruoc; float tMo, tAnhMo; int nAnhMo;
+    string Ten(string s) => $"{dem}_{++buoc:000}_{Safe(s)}";
     string dir;
     readonly System.Text.StringBuilder sb = new();
     float t0; int loi, canh;
@@ -30,11 +33,14 @@ public class LocTuKiemDem : MonoBehaviour
     {
         int d = UnityEditor.EditorPrefs.GetInt(KEY, 0); if (d <= 0) return;
         UnityEditor.EditorPrefs.SetInt(KEY, 0);
-        var g = new GameObject("_TuKiemDem"); DontDestroyOnLoad(g); g.AddComponent<LocTuKiemDem>().dem = d;
+        bool noi = UnityEditor.EditorPrefs.GetBool(KEY_NOI, false); UnityEditor.EditorPrefs.SetBool(KEY_NOI, false);
+        var g = new GameObject("_TuKiemDem"); DontDestroyOnLoad(g); var k = g.AddComponent<LocTuKiemDem>(); k.dem = d; k.noiMach = noi;
     }
     [UnityEditor.MenuItem("LOC/Tự kiểm Đêm 1 (Play)")] static void M1() => Chay(1);
     [UnityEditor.MenuItem("LOC/Tự kiểm Đêm 2 (Play)")] static void M2() => Chay(2);
     [UnityEditor.MenuItem("LOC/Tự kiểm Đêm 3 (Play)")] static void M3() => Chay(3);
+    [UnityEditor.MenuItem("LOC/Chơi thử 3 đêm + giấc mơ, chụp từng việc (Play)")] static void M4() { if (UnityEditor.EditorApplication.isPlaying) return; UnityEditor.EditorPrefs.SetBool(KEY_NOI, true); Chay(1); }
+    [UnityEditor.MenuItem("LOC/Chơi thử từ Đêm 3, chụp từng việc (Play)")] static void M5() { if (UnityEditor.EditorApplication.isPlaying) return; UnityEditor.EditorPrefs.SetBool(KEY_NOI, true); Chay(3); }
     static void Chay(int d) { if (UnityEditor.EditorApplication.isPlaying) return; UnityEditor.EditorPrefs.SetInt(KEY, d); UnityEditor.EditorApplication.isPlaying = true; }
 
     // ───── ghi log
@@ -56,7 +62,7 @@ public class LocTuKiemDem : MonoBehaviour
     // ═════════════════════════ chạy
     IEnumerator Start()
     {
-        dir = $"LOC_KiemTra/Dem{dem}/";
+        dir = noiMach ? "LOC_KiemTra/ChoiThu3Dem/" : $"LOC_KiemTra/Dem{dem}/";
         System.IO.Directory.CreateDirectory(dir + "RaVat");
         foreach (var f in System.IO.Directory.GetFiles(dir + "RaVat")) try { System.IO.File.Delete(f); } catch { }
         foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) try { System.IO.File.Delete(f); } catch { }
@@ -79,7 +85,7 @@ public class LocTuKiemDem : MonoBehaviour
         if (!TuDo) Loi("đầu đêm: chưa trả điều khiển sau 60 s");
         else G($"ok: đầu Đêm {dem} trả điều khiển ({Time.time - a:0.0} s)");
 
-        yield return RaVat();
+        if (noiMach) yield return Chup(Ten("dau_dem_1")); else yield return RaVat();
         yield return ChoiDem();
         yield return Ket();
     }
@@ -105,17 +111,44 @@ public class LocTuKiemDem : MonoBehaviour
         var daLam = new List<string>();
         while (Time.time - tBat < 1500f)
         {
-            if (LocMa.dem != dem) { G($"ok: HẾT Đêm {dem} → sang Đêm {LocMa.dem} sau {Time.time - tBat:0} s · đã làm: {string.Join(", ", daLam)}"); yield break; }
+            if (LocMa.dem != dem)
+            {
+                G($"ok: HẾT Đêm {dem} → sang Đêm {LocMa.dem} sau {Time.time - tBat:0} s · đã làm: {string.Join(", ", daLam)}");
+                if (!noiMach || LocMa.dem < dem || LocMa.dem > 3) yield break;
+                dem = LocMa.dem; truoc = null; lap = 0; tNull = 0f; tKhoa = 0f; daLam.Clear();
+                float a = Time.time; while (Time.time - a < 120f && !TuDo) { DongTuiNeuKhongDoc(); yield return null; }
+                if (!TuDo) Loi($"đầu Đêm {dem}: chưa trả điều khiển sau 120 s");
+                tBat = Time.time;
+                G($"════ CHƠI ĐÊM {dem} · bảng việc: " + string.Join(" · ", LocCotTruyen.I.DanhSachViec().Where(x => x.dem == dem).OrderBy(x => (x.batBuoc ? 0 : 1, x.thuTu)).Select(x => x.id + (x.batBuoc ? "" : "(tuỳ chọn)"))));
+                yield return Chup(Ten("dau_dem_" + dem));
+                continue;
+            }
             if (DangKet)
             {
                 G("vào phần kết: " + LocTui.ChuoiCo.Split('|').Where(x => x.StartsWith("ket") || x == "da_chon_hu").Aggregate("", (s, x) => s + x + " "));
-                float a = Time.time; while (Time.time - a < 150f && DangKet) yield return null;
+                float a = Time.time, tk = -99f; int nk = 0;
+                while (Time.time - a < 150f && DangKet) { if (noiMach && Time.time - tk > 8f) { tk = Time.time; yield return Chup(Ten("phan_ket_" + ++nk)); } yield return null; }
                 G(DangKet ? "  LỖI  phần kết chưa xong sau 150 s" : $"ok: chạy xong phần kết ({Time.time - a:0} s)"); if (DangKet) loi++;
                 yield break;
             }
             LocMiniGame.BoQua();
             if (LocMa.dem == 3 && LocMa.MatDien) { yield return null; continue; }   // mất điện: đứng yên chờ đèn
-            if (LocGiacMo.dangMo) { yield return null; continue; }
+            if (LocFirstPerson.chay && LocNhim.I) { yield return ChayLenPhongNhim(); continue; }
+            if (LocGiacMo.dangMo)
+            {
+                if (noiMach)
+                {
+                    if (!dangMoTruoc) { dangMoTruoc = true; tMo = Time.time; tAnhMo = Time.time - 7f; nAnhMo = 0; G("── GIẤC MƠ bắt đầu (máy tự né)"); }
+                    if (Time.time - tAnhMo > 10f) { tAnhMo = Time.time; yield return Chup(Ten("giac_mo_" + ++nAnhMo)); }
+                }
+                yield return null; continue;
+            }
+            if (dangMoTruoc)
+            {
+                dangMoTruoc = false;
+                G($"── giấc mơ xong sau {Time.time - tMo:0} s · {(LocTui.Co("mo2_thoat") ? "THOÁT" : "BỊ BẮT")}" + (LocGiacMo.loiCuoi != null ? " · lỗi: " + LocGiacMo.loiCuoi : ""));
+                yield return Cho(2f); yield return Chup(Ten("sau_giac_mo"));
+            }
             if (!TuDo)
             {
                 if (LocTui.Mo) yield return DocHet();
@@ -192,7 +225,7 @@ public class LocTuKiemDem : MonoBehaviour
                 if (!LocTui.CoMon("so_cua_bo")) { yield return BamThat(so, "sổ của bố"); yield return Cho(1); }
                 if (so) { LocTui.Doc(so); yield return null; yield return DocHet(); }
                 float a = Time.time; while (Time.time - a < 10f && !LocNhim.dangCanh && !LocNhim.daHoangLoan) yield return null;
-                a = Time.time; while (Time.time - a < 90f && LocNhim.dangCanh) yield return null;
+                a = Time.time; while (Time.time - a < 90f && LocNhim.dangCanh) { if (LocFirstPerson.chay) yield return ChayLenPhongNhim(); yield return null; }
                 break;
             }
             case "goi_thay": yield return BamThat(Viec("dien_thoai"), "điện thoại (gọi thầy)"); yield return Cho(12); break;
@@ -207,9 +240,18 @@ public class LocTuKiemDem : MonoBehaviour
             {
                 var hu = FindAnyObjectByType<LocHuCot>();
                 yield return BamThat(hu, "cái hũ (hé miệng)"); yield return Cho(1.5f);
+                if (noiMach) { yield return new WaitForSeconds(2f); yield return Chup(Ten("canh_he_hu")); }
                 float a0 = Time.time; while (Time.time - a0 < 60f && !LocMa.huDaHe && LocFirstPerson.khoa) yield return null;   // cảnh hé hũ đang chạy
                 if (hu && !LocMa.huDaHe && !LocFirstPerson.khoa) { yield return BamThat(hu, "cái hũ (hé miệng, lần 2)"); }
-                float a = Time.time; while (Time.time - a < 60f && !LocTui.Co("diem_luu_1") && (LocNhim.dangCanh || LocFirstPerson.khoa)) yield return null;
+                // [2/12] hé hũ xong người chơi tự chạy lên phòng em; cờ he_hu chỉ có khi cảnh ở phòng em xong
+                float a = Time.time, tk = Time.time; int nk = 0;
+                while (Time.time - a < 120f && !LocTui.Co("he_hu"))
+                {
+                    if (LocFirstPerson.chay) yield return ChayLenPhongNhim();
+                    if (noiMach && LocFirstPerson.khoa && nk < 6 && Time.time - tk > 2.5f) { tk = Time.time; yield return Chup(Ten("canh_ma_phong_nhim_" + ++nk)); }
+                    yield return null;
+                }
+                if (!LocTui.Co("he_hu")) Loi("hé hũ: sau 120 s chưa có cờ he_hu (cảnh phòng Nhím chưa xong)");
                 break;
             }
             case "lay_bat_gao": case "lay_bat_muoi": case "lay_bo_mia": yield return BamThat(V(id.Substring(4)), id.Substring(4)); break;
@@ -230,6 +272,7 @@ public class LocTuKiemDem : MonoBehaviour
                 var hu = FindAnyObjectByType<LocHuCot>();
                 if (TimChoDung(hu, out var ch, out _)) { LocFirstPerson.ngoi = ch.ngoi; Fp.DatTuThe(ch.chan, ch.nhin); yield return Cho(0.5f); }
                 G("   chỗ rẽ cuối: chọn [F] Xé giấy niêm (Good)");
+                if (noiMach) yield return Chup(Ten("cho_re_cuoi_xe_giay_niem"));
                 if (hu) hu.BamF();
                 yield return Cho(2); break;
             }
@@ -260,12 +303,27 @@ public class LocTuKiemDem : MonoBehaviour
         Fp.DatTuThe(n.choCuaNgoai, n.choCuaNgoai + Vector3.forward); yield return Cho(0.5f);
     }
 
+    // [08/12] đoạn chạy (Đêm 2 hoảng loạn, Đêm 3 sau hé hũ): người chơi tự chạy tới cửa phòng em → test đặt tới cửa rồi vào trong
+    IEnumerator ChayLenPhongNhim()
+    {
+        var n = LocNhim.I; if (!n || !LocFirstPerson.chay) yield break;
+        G("   đoạn chạy lên phòng Nhím: chạy tới cửa phòng em");
+        if (noiMach) yield return Chup(Ten("bat_dau_chay_len_phong_nhim"));
+        var dau = n.head ? n.head.position : n.transform.position;
+        Fp.DatTuThe(n.choCuaNgoai, dau); yield return new WaitForSeconds(0.7f);
+        if (noiMach) yield return Chup(Ten("toi_cua_phong_nhim"));
+        Fp.DatTuThe(n.choCuaTrong, dau);
+        float a = Time.time; while (Time.time - a < 5f && LocFirstPerson.chay) yield return null;
+        if (LocFirstPerson.chay) Canh("đoạn chạy: đã vào phòng em mà chưa kết thúc sau 5 s");
+    }
+
     IEnumerator NhinCuaHam()
     {
         var t = Lay(LocCotTruyen.I, "cuaHamT") as Transform; if (!t) { Loi("không có cửa hầm (cuaHamT)"); yield break; }
         var d = t.GetComponentInChildren<LocDoor>(true);
         if (TimChoDung(d ? (Component)d : t, out var ch, out _)) { Fp.DatTuThe(ch.chan, ch.nhin); }
         else Loi("không có chỗ đứng nhìn thấy cửa sắt giếng trời");
+        if (noiMach) { yield return new WaitForSeconds(0.4f); yield return Chup(Ten("nhin_cua_sat_gieng_troi")); }
         yield return Cho(2.5f);
     }
 
@@ -278,6 +336,7 @@ public class LocTuKiemDem : MonoBehaviour
         var bt = GameObject.Find("BanThoHam") ?? GameObject.Find("BanThoHam_001");
         Fp.DatTuThe(p.Value, bt ? bt.transform.position + Vector3.up : b.center + Vector3.forward);
         yield return Cho(1f);
+        if (noiMach) yield return Chup(Ten("xuong_ham"));
     }
 
     IEnumerator DocHet()
@@ -285,7 +344,11 @@ public class LocTuKiemDem : MonoBehaviour
         var tui = LocTui.I; if (!tui || !LocTui.Mo) yield break;
         var v = Lay(tui, "dangDoc") as LocVatPham;
         if (v && v.trang != null)
-            for (int i = 0; i < v.trang.Length; i++) { Dat(tui, "trangI", i); yield return new WaitForSeconds(0.3f); }
+            for (int i = 0; i < v.trang.Length; i++)
+            {
+                Dat(tui, "trangI", i); yield return new WaitForSeconds(0.3f);
+                if (noiMach && (i == 0 || i == v.trang.Length - 1)) yield return Chup(Ten($"doc_{v.id}_trang{i + 1}"));
+            }
         yield return new WaitForSeconds(0.3f);
         if (LocTui.Mo) tui.DatChe(0);
         yield return new WaitForSeconds(0.3f);
@@ -439,10 +502,10 @@ public class LocTuKiemDem : MonoBehaviour
         if (ds.Count == 0)
         {
             Loi($"'{ten}': KHÔNG LẤY/BẤM ĐƯỢC như người chơi — {lyDo} → test bấm thẳng để chạy tiếp");
-            yield return ChupVat(muc, ten);
+            yield return noiMach ? Chup(Ten(ten + "_KHONG_TOI")) : ChupVat(muc, ten);
             BamThang(muc); yield return Cho(0.8f); yield break;
         }
-        string dv = DauVet(muc); string trungCuoi = "";
+        string dv = DauVet(muc); string trungCuoi = ""; string anh = noiMach ? Ten(ten) : null;
         for (int i = 0; i < Mathf.Min(SoCho, ds.Count); i++)
         {
             var ch = ds[i];
@@ -452,12 +515,14 @@ public class LocTuKiemDem : MonoBehaviour
             if (!Fp.Tia(Fp.cam.forward, 2.6f, out var hit)) { trungCuoi = "không trúng gì"; continue; }
             var chon = ChonTuTia(hit);
             if (!Khop(chon, muc)) { trungCuoi = hit.collider.name + (chon ? " → " + chon.name : ""); continue; }
+            if (anh != null) { yield return null; yield return Chup(anh); }
             BamThang(chon);
             float a = Time.time; while (Time.time - a < 1.2f && DauVet(muc) == dv) yield return null;
             if (DauVet(muc) != dv) { LocFirstPerson.ngoi = false; yield break; }
             trungCuoi = "bấm rồi mà không có gì xảy ra";
         }
         Canh($"'{ten}': {Mathf.Min(SoCho, ds.Count)} chỗ đứng đều không bấm được ({trungCuoi}) → bấm thẳng");
+        if (anh != null) yield return Chup(anh + "_BAM_THANG");
         BamThang(muc); LocFirstPerson.ngoi = false;
         yield return Cho(0.8f);
     }

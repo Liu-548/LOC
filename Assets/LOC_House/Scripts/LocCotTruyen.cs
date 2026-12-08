@@ -163,7 +163,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         var p = fp.transform.position;
         if (hamPhong.Contains(p) || hopThang.Contains(p)) return;
         ctHam.Dat(false);
-        if (!LocTui.Co("den_ham_tat_1")) { LocTui.Dat("den_ham_tat_1"); StartCoroutine(GiatMinh(hopThang.center)); }
+        if (!LocTui.Co("den_ham_tat_1") && LocMa.dem < 3) { LocTui.Dat("den_ham_tat_1"); StartCoroutine(GiatMinh(hopThang.center)); }   // [08/12] vào thẳng Đêm 3 (Chọn đêm): câu này chen vào cảnh ma phòng Nhím
     }
 
     // [1/11] lần đầu đèn hầm tự tắt sau lưng: tiếng thở hắt + Khôi thắc mắc. Không giật camera nữa (bị chê lạm dụng hù, camera tự ghim xuống chỗ đèn)

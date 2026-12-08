@@ -135,20 +135,20 @@ public partial class LocCotTruyen
             "Có cái gói ai để ngoài cổng.", "Giấy dầu, buộc lạt... trông quen mắt.", "Treo trên cánh cổng.");
         Muc("loi_nhan", 3, 20, () => KhoaHeHu && (LocTui.Co("mo_kien") || !kienHang), () => !KhoaHeHu,
             "Chữ đỏ đấy... thấy ở đâu rồi.", "Hôm đầu mở két, dưới cuốn sổ có cái gì.", "Két sắt phòng bố mẹ, ngăn dưới.");   // [22/11] lời nhắn gấp trong giấy gói cũ
-        Muc("d3_bat_den", 3, 29, () => !KhoaHeHu && !LocTui.Co("nl_giu_nhang") && ctHam, () => DenHamBat,
+        Muc("d3_bat_den", 3, 29, () => !KhoaHeHu && !LocTui.Co("nl_giu_nhang") && ctHam && (!LocTui.Co("he_hu") || DuDoMam || LocTui.Co("nl_bay_mam")), () => DenHamBat,   // [08/12] he_hu = cảnh phòng em đã xong (huDaHe có ngay lúc hé, trong lúc còn đang chạy lên phòng em). Đèn hầm tự tắt khi lên nhà: chỉ nhắc bật khi việc kế tiếp ở dưới hầm (hé hũ / bày mâm / khấn, giữ nhang), không chen trước việc gom đồ cúng
             "Dưới hầm tối lắm.", "Bật đèn lên rồi hẵng xuống.", "Công tắc ở đầu cầu thang.");
         Muc("he_hu", 3, 30, () => !KhoaHeHu, () => LocMa.huDaHe,
             "Lễ giữ mạng. Lấy ít tóc.", "Tóc ấy để đâu.", "...Xuống xem. Hé một góc thôi. Ngồi xuống trước gầm bàn thờ.");
         // [19/11] từng món mâm cúng (thứ tự nào cũng được; gợi ý gạo → muối → mía)
-        Muc("lay_bat_gao", 3, 37, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bat_gao"), () => LocTui.CoMon("bat_gao") || LocTui.Co("nl_bay_mam"),
+        Muc("lay_bat_gao", 3, 37, () => mgBayMam && LocTui.Co("he_hu") && canMam.Contains("bat_gao"), () => LocTui.CoMon("bat_gao") || LocTui.Co("nl_bay_mam"),
             "Mâm còn thiếu gạo.", "Gạo để chỗ linh cữu.", "Bát gạo cạnh chỗ đặt linh cữu, phòng khách.");
-        Muc("lay_bat_muoi", 3, 38, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bat_muoi"), () => LocTui.CoMon("bat_muoi") || LocTui.Co("nl_bay_mam"),
+        Muc("lay_bat_muoi", 3, 38, () => mgBayMam && LocTui.Co("he_hu") && canMam.Contains("bat_muoi"), () => LocTui.CoMon("bat_muoi") || LocTui.Co("nl_bay_mam"),
             "Mâm còn thiếu muối.", "Muối để chỗ linh cữu.", "Bát muối cạnh bát gạo, phòng khách.");
-        Muc("lay_bo_mia", 3, 39, () => mgBayMam && LocMa.huDaHe && canMam.Contains("bo_mia"), () => LocTui.CoMon("bo_mia") || LocTui.Co("nl_bay_mam"),
+        Muc("lay_bo_mia", 3, 39, () => mgBayMam && LocTui.Co("he_hu") && canMam.Contains("bo_mia"), () => LocTui.CoMon("bo_mia") || LocTui.Co("nl_bay_mam"),
             "Mâm còn thiếu mía.", "Mía người ta mua cho đám.", "Bó mía để dưới bếp.");
-        Muc("do_mam", 3, 40, () => mgBayMam && LocMa.huDaHe, () => DuDoMam || LocTui.Co("nl_bay_mam"),
+        Muc("do_mam", 3, 40, () => mgBayMam && LocTui.Co("he_hu"), () => DuDoMam || LocTui.Co("nl_bay_mam"),
             "Mâm cúng còn thiếu đồ.", "Gạo với muối để chỗ linh cữu.", "Mía người ta mua cho đám, để dưới bếp.");
-        Muc("bay_mam", 3, 41, () => mgBayMam && LocMa.huDaHe && DuDoMam, () => LocTui.Co("nl_bay_mam"),
+        Muc("bay_mam", 3, 41, () => mgBayMam && LocTui.Co("he_hu") && DuDoMam, () => LocTui.Co("nl_bay_mam"),
             "Đồ cúng đủ rồi.", "Ông ấy dặn bày mâm dưới hầm.", "Bày theo lời thầy. Tờ giấy chép vẫn còn trong túi.");
         Muc("nl_doc_van", 3, 50, () => LocTui.Co("nl_bay_mam") && vpVanKhan, () => LocTui.Co("nl_doc_van"),
             "Còn văn khấn.", "Đứng trước bàn thờ dưới hầm mà đọc.", "Mở trong túi, lật tới trang cuối.");

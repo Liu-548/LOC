@@ -149,6 +149,7 @@ public class LocMa : MonoBehaviour
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
                 if (r.name.StartsWith("Mat_")) r.sharedMaterial = b.mat; else if (!giu) r.sharedMaterial = b.than;
+                if (giu && (r.name.StartsWith("ConNguoi") || r.name.StartsWith("TrongMat") || r.name.StartsWith("VienTrong"))) r.enabled = false;   // [21/11] mắt trắng đục không con ngươi (bản duyệt)
             }
             bool coB = false;   // hộp bao thân trong hệ toạ độ của bóng (để chặn xuyên tường)
             foreach (var r in m.GetComponentsInChildren<Renderer>(true))
@@ -246,6 +247,7 @@ public class LocMa : MonoBehaviour
     static readonly float[] MANU_YAW = { 8, 0, 40, 75, 60, 55 };    // LO_DAU nhỏ: đầu đang ló sát mép tường
     static readonly float[] MANU_PITCH = { 6, 0, 25, 30, 35, 30 };   // LAN_CAN: đứng thẳng sau lan can, đầu cúi nhìn xuống
     float mnYaw, mnPitch, mnGiat, mnGiatHet, mnGiatSau; bool mnMoi;
+    Vector3? maNhin; float tocNhin;   // [2/12] cảnh phòng Nhím: maNhin = nhìn em thay vì camera · tocNhin > 0 = quay đầu chậm, không giật về
     void DongMaNu(Bong b)
     {
         float t = Time.time, dt = Time.deltaTime;
@@ -254,7 +256,7 @@ public class LocMa : MonoBehaviour
         // mọi phép tính trong không gian của cha khối Dau (đúng cả khi model lật gương) — xoay xong gán localRotation
         var cha = b.dau.parent;
         var mid = (b.quad != null && b.quad[0] && b.quad[1]) ? (b.quad[0].position + b.quad[1].position) / 2 : b.dau.position;
-        var tP = cha.InverseTransformVector(cam.position - mid).normalized;   // hướng tới camera
+        var tP = cha.InverseTransformVector((maNhin ?? cam.position) - mid).normalized;   // hướng tới camera (hoặc điểm maNhin)
         var upP = cha.InverseTransformVector(Vector3.up).normalized;
         var f0 = b.dauGoc * b.huong;                                             // hướng mặt ở tư thế gốc
         // yaw: quay quanh trục đứng cho hình chiếu ngang của mặt trùng hướng camera
@@ -265,10 +267,11 @@ public class LocMa : MonoBehaviour
         // pitch: ngẩng/cúi cho độ cao của hướng mặt bằng độ cao hướng camera
         float e1 = Mathf.Asin(Mathf.Clamp(Vector3.Dot(f1.normalized, upP), -1, 1)) * Mathf.Rad2Deg;
         float e2 = Mathf.Asin(Mathf.Clamp(Vector3.Dot(tP, upP), -1, 1)) * Mathf.Rad2Deg;
-        pitch = Mathf.Clamp(e2 - e1, -MANU_PITCH[b.kieu], MANU_PITCH[b.kieu]);
+        float pMax = maNhin != null || tocNhin > 0 ? 42f : MANU_PITCH[b.kieu];   // cúi nhìn em nằm trên giường
+        pitch = Mathf.Clamp(e2 - e1, -pMax, pMax);
         bool biNhin = Vector3.Angle(cam.forward, b.dau.position - cam.position) < 40f;
-        if (mnMoi || !biNhin) { mnYaw = yaw; mnPitch = pitch; mnMoi = false; }
-        else { float k = 1 - Mathf.Exp(-5f * dt); mnYaw = Mathf.LerpAngle(mnYaw, yaw, k); mnPitch = Mathf.LerpAngle(mnPitch, pitch, k); }
+        if (mnMoi || (!biNhin && tocNhin <= 0)) { mnYaw = yaw; mnPitch = pitch; mnMoi = false; }
+        else { float k = 1 - Mathf.Exp(-(tocNhin > 0 ? tocNhin : 5f) * dt); mnYaw = Mathf.LerpAngle(mnYaw, yaw, k); mnPitch = Mathf.LerpAngle(mnPitch, pitch, k); }
         if (t > mnGiatSau) { mnGiat = Random.Range(3f, 7f) * (Random.value < 0.5f ? -1 : 1); mnGiatHet = t + Random.Range(0.06f, 0.12f); mnGiatSau = t + Random.Range(1.5f, 4.5f); }
         float giat = t < mnGiatHet ? mnGiat : mnGiat * Mathf.Exp(-(t - mnGiatHet) * 14f);
         if (b.kieu == LO_DAU) giat *= 0.4f;   // đầu đang sát mép tường: giật nhẹ thôi
@@ -1115,63 +1118,151 @@ public class LocMa : MonoBehaviour
         if (tiengThet) am.PlayOneShot(tiengThet, 1f);
         StartCoroutine(NhayCaNha(1.6f));
         yield return new WaitForSeconds(0.9f);
-        LocFirstPerson.PhuDe("Nhím.", 1.4f); yield return new WaitForSeconds(1.1f);
-        for (float t = 0; t < 1; t += Time.deltaTime / 0.3f) { LocFirstPerson.den = t; yield return null; }
-        LocFirstPerson.den = 1;
-        yield return new WaitForSeconds(1.4f);
-        if (fp) fp.DatTuThe(nhimDung, nhimNhin);
-        // [25/10] cửa phòng Nhím (bản mới của nhóm có thể đang khoá): mở NGAY để thấy ma, xong cảnh trả lại như cũ
-        bool cuaNhimMo0 = nhimCua && nhimCua.DangMo;
-        if (nhimCua) { nhimCua.DatNgay(true); Physics.SyncTransforms(); }
+        // [2/12] Khôi TỰ CHẠY lên phòng em (trước: cắt đen rồi dịch chuyển thẳng tới cửa) — dùng lại đoạn chạy Đêm 2 của LocNhim
+        var nhim = LocNhim.I;
+        LocFirstPerson.khoa = false;
+        if (nhim) yield return nhim.ChayLenPhong();
+        else if (fp) fp.DatTuThe(nhimDung, nhimNhin);
+        LocFirstPerson.khoa = true; LocMa.tamDung = true; if (fp) fp.HetChay();
+        if (nhimCua && !nhimCua.DangMo) { nhimCua.DatNgay(true); Physics.SyncTransforms(); }
+        var dau = nhim && nhim.head ? nhim.head.position : nhimNhin;   // đầu em trên gối
+        if (nhim) yield return nhim.LuotToi(nhim.choCuaTrong, dau, 0.9f);
         maTucGian = true;
-        // [4/10] lúc màn còn đen: cả nhà mất điện HẲN (đèn, vật phát sáng, ambient, lớp tối) rồi mới đặt ma — mắt đỏ chỉ hiện trong tối
+        // đèn chập chờn rồi mất điện HẲN (đèn, vật phát sáng, ambient, lớp tối) — mắt đỏ chỉ hiện trong tối
         var bat = new Dictionary<Light, bool>(); foreach (var l in dens) if (l) bat[l] = l.enabled;
         if (nhimDen && !bat.ContainsKey(nhimDen)) bat[nhimDen] = nhimDen.enabled;
         var vat = new Dictionary<GameObject, bool>(); foreach (var g in vatSang) if (g) vat[g] = g.activeSelf;
+        foreach (var on in new[] { false, true, false, true }) { Dien(bat, vat, on); yield return new WaitForSeconds(on ? 0.08f : 0.13f); }
+        LocFirstPerson.den = 1;
         Dien(bat, vat, false);
         RenderSettings.ambientLight = ambient0 * ambientKhiToi; if (volToi) volToi.weight = 1;
         dangToi = true;
-        Bong b = null; lyDoNhim = "";
-        // [25/10] điểm khai báo (nhimMa) trước; nếu cánh cửa (bản lề mới của nhóm) che hết thì dò thêm lưới trong phòng, ưu tiên xa và thẳng ô cửa
-        var ds = new List<Vector3>(); if (nhimMa != null) ds.AddRange(nhimMa);
-        var luoi = new List<Vector3>();
-        for (float x = 7.0f; x >= 4.3f; x -= 0.3f) for (float z = 8.5f; z <= 11.3f; z += 0.3f) luoi.Add(new Vector3(x, nhimDung.y, z));
-        luoi.Sort((u, v) => (Mathf.Abs(u.z - nhimDung.z) - u.x * 0.5f).CompareTo(Mathf.Abs(v.z - nhimDung.z) - v.x * 0.5f));
-        int soKhaiBao = ds.Count; ds.AddRange(luoi);
+        // ma ĐỨNG CẠNH GIƯỜNG, cúi nhìn em đang nằm: dò dọc mép giường phía trống (gần đầu em) trước, rồi điểm khai báo, rồi lưới trong phòng
+        const float CUI = 10f;
+        float zMep = nhim ? nhim.choThayKhan.z - 0.4f : 9.41f;
+        var ds = new List<Vector3>();   // [08/12] dò tới 0,9 m khỏi mép giường, dọc giường tới ~2 m từ đầu em (0,3–0,53 m: thân ma luôn vướng chậu nước, tủ đầu giường, mép giường → rơi về chỗ dự phòng sau tủ)
+        // ưu tiên đoạn giữa giường (cách đầu em 0,75–1,5 m: khỏi vướng tủ đầu giường, không ra góc chân giường), gần mép giường nhất; rồi mới nới rộng
+        for (float dz = 0.3f; dz <= 0.91f; dz += 0.1f) for (float dx = 0.75f; dx <= 1.51f; dx += 0.15f) ds.Add(new Vector3(dau.x - dx, nhimDung.y, zMep + dz));
+        for (float dz = 0.3f; dz <= 0.91f; dz += 0.1f) for (float dx = 0.45f; dx <= 1.96f; dx += 0.15f) ds.Add(new Vector3(dau.x - dx, nhimDung.y, zMep + dz));
+        if (nhimMa != null) ds.AddRange(nhimMa);
+        for (float x = 7.0f; x >= 4.3f; x -= 0.3f) for (float z = 8.5f; z <= 11.3f; z += 0.3f) ds.Add(new Vector3(x, nhimDung.y, z));
+        Bong b = null; lyDoNhim = ""; maNhin = dau; tocNhin = 0;
+        void Bo(Vector3 q, string vi) { if (lyDoNhim.Length < 3000) lyDoNhim += $" ({q.x:F2},{q.z:F2}) {vi};"; }
         for (int i = 0; i < ds.Count && bong[VAN] != null; i++)
         {
             var p = ds[i];
-            if (i >= soKhaiBao) { if (!SanCungTang(p, out p) || Mathf.Abs(p.y - nhimDung.y) > 0.08f || !TrongNhaDiem(p)) continue; }   // đứng trên sàn, không trèo lên giường/đồ
-            var huong = nhimDung - p; huong.y = 0;
-            var rot = Quaternion.LookRotation(huong.normalized, Vector3.up);
-            if (i >= soKhaiBao && !ThayDuoc(p + Vector3.up * 1.78f, 0.25f)) continue;   // lọc nhanh trước khi dựng
-            if (Vuong(bong[VAN], p, rot)) { if (i < soKhaiBao) lyDoNhim += $" {p}: vướng {lyDoVuong};"; continue; }
-            if (!DatThu(VAN, p + Vector3.up * 0.03f, rot)) { if (i < soKhaiBao) lyDoNhim += $" {p}: DatThu hỏng;"; continue; }
+            var p0 = p;
+            if (!SanCungTang(p, out p) || Mathf.Abs(p.y - nhimDung.y) > 0.08f || !TrongNhaDiem(p)) { Bo(p0, "sàn"); continue; }   // đứng trên sàn, không trèo lên giường/đồ
+            var huong = dau - p; huong.y = 0;
+            var dung = Quaternion.LookRotation(huong.normalized, Vector3.up);
+            var rot = dung * Quaternion.Euler(CUI, 0, 0);   // hơi cúi người về phía em
+            if (!ThayDuoc(p + Vector3.up * 1.7f, 0.25f)) { Bo(p, "khuất"); continue; }
+            // [3/12] kiểm vướng bằng tư thế ĐỨNG THẲNG: nghiêng 10° làm góc sau-dưới hộp bao chúi ~3 cm vào sàn → mọi chỗ đều "vướng sàn", ma không hiện. Lấn đồ khi nghiêng đã có DatThu đếm đỉnh.
+            if (Vuong(bong[VAN], p, dung)) { if (lyDoNhim.Length < 3000) lyDoNhim += $" {p:F2}: vướng {lyDoVuong};"; continue; }
+            if (!DatThu(VAN, p + Vector3.up * 0.05f, rot)) { Bo(p, "lấn"); continue; }   // nghiêng 10°: gót/mép váy sau hạ ~2 cm → nhấc thêm cho khỏi tính lấn sàn
             b = dangHien;
-            if (b != null && !ThayDuocSauKhiDat(p + Vector3.up * 1.78f)) { if (i < soKhaiBao) lyDoNhim += $" {p}: bị che;"; An(); b = null; continue; }
-            if (i >= soKhaiBao) lyDoNhim += $" → dùng điểm dò thêm {p:F2}";
+            if (b != null && !ThayDuocSauKhiDat(MatMa(b))) { An(); b = null; Bo(p, "mặt khuất"); continue; }
+            lyDoNhim += $" → đứng ở {p:F2}";
             break;
         }
-        if (b != null) PhatTai(cuoiCham, MatMa(b), 0.95f, 16f);   // [25/10] màn còn đen: tràng cười dài trong phòng Nhím
-        yield return new WaitForSeconds(1.6f);
-        for (float t = 1; t > 0; t -= Time.deltaTime / 0.4f) { LocFirstPerson.den = t; yield return null; }
+#if UNITY_EDITOR
+        try { System.IO.Directory.CreateDirectory("LOC_KiemTra/Ma"); System.IO.File.WriteAllText("LOC_KiemTra/Ma/ChoDung_PhongNhim.txt", $"{System.DateTime.Now:dd/MM HH:mm} đầu em {dau:F2} · mép giường z {zMep:F2} · mắt Khôi {cam.position:F2} · ma {(b != null ? b.w.position.ToString("F2") : "KHÔNG HIỆN")}\n{lyDoNhim.Replace(";", ";\n")}"); } catch { }
+#endif
+        yield return new WaitForSeconds(0.25f);
         LocFirstPerson.den = 0;
-        if (b != null) XuatHien();
-        yield return new WaitForSeconds(3.2f);
-        // ma biến trong tối, rồi điện chập chờn sáng lại
-        An(); ImCuoi();
-        if (nhimCua && !cuaNhimMo0) nhimCua.DatNgay(false);
+        HoangHot();
+        if (b != null)
+        {
+            yield return new WaitForSeconds(2.6f);   // nó chưa biết Khôi ở đó — chỉ cúi nhìn em
+            // chậm rãi quay đầu về phía Khôi (đầu quay tối đa 55°, phần còn lại thân xoay theo), thẳng người lên
+            var hk = cam.position - b.w.position; hk.y = 0;
+            float y0 = Quaternion.LookRotation((dau - b.w.position).normalized).eulerAngles.y, lech = Mathf.DeltaAngle(y0, Quaternion.LookRotation(hk).eulerAngles.y);
+            float y1 = y0 + lech - Mathf.Sign(lech) * Mathf.Min(Mathf.Abs(lech), 55f);
+            maNhin = null; tocNhin = 1.3f;
+            for (float t = 0; t < 1; t += Time.deltaTime / 3.4f) { float e = t * t * (3 - 2 * t); b.w.rotation = Quaternion.Euler(CUI * (1 - e), Mathf.LerpAngle(y0, y1, e), 0); yield return null; }
+            b.w.rotation = Quaternion.Euler(0, y1, 0);
+            yield return new WaitForSeconds(1.0f);   // nhìn thẳng vào Khôi
+            // rồi mới hét: há miệng, tiếng thét, màn rung
+            ChuanBiHam(b);
+            Thet(); XuatHien();
+            var r0 = cam.localRotation;
+            for (float t = 0; t < 1.1f; t += Time.deltaTime)
+            {
+                HaMieng(Mathf.Lerp(0, 34f, t / 0.16f) + (t > 0.16f ? Mathf.Sin(t * 40f) * 2f : 0));
+                cam.localRotation = r0 * Quaternion.Euler(Random.Range(-1.2f, 1.2f), Random.Range(-1.2f, 1.2f), 0);
+                yield return null;
+            }
+            cam.localRotation = r0;
+        }
+        else Thet();
+        // cắt đen — ma biến, rồi điện chập chờn sáng lại
+        LocFirstPerson.den = 1;
+        An(); ImCuoi(); TraHam(); maNhin = null; tocNhin = 0;
+        yield return new WaitForSeconds(0.8f);
+        LocFirstPerson.den = 0;
         yield return new WaitForSeconds(0.5f);
         foreach (var on in new[] { true, false, true, false })
         { Dien(bat, vat, on); yield return new WaitForSeconds(on ? 0.07f : 0.12f); }
         Dien(bat, vat, true);
         RenderSettings.ambientLight = ambient0; if (volToi) volToi.weight = 0;
         dangToi = false;
-        yield return new WaitForSeconds(0.6f);
-        LocFirstPerson.khoa = false; dangCanh = false;
+        // [2/12] lao tới giường hỏi han, trấn an em — em vẫn ngủ, không biết gì
+        if (nhim) yield return nhim.HoiHanSauMa(); else yield return new WaitForSeconds(0.6f);
+        LocFirstPerson.khoa = false; LocMa.tamDung = false; dangCanh = false;
         hToi = Random.Range(40f, 60f); hLo = Random.Range(12f, 20f);
-        LocFirstPerson.PhuDe("...Nó vào phòng rồi.", 2.4f);
         LocTui.Dat("he_hu"); LocCotTruyen.DiemLuu("diem_luu_1");   // [v3.3] điểm lưu 1
+    }
+
+    // [2/12] há miệng lúc hét — cùng cách bẻ hàm như LocGiacMo.ChuanBiHam (xoay đỉnh dưới đường miệng quanh khớp hàm); xong trả lưới gốc
+    readonly List<(MeshFilter mf, Mesh goc, Mesh m, Vector3[] v0, Vector3[] v, float[] w, Vector3 tam, Vector3 truc)> ham = new();
+    GameObject longMieng;
+    void ChuanBiHam(Bong b)
+    {
+        TraHam();
+        var mL = Tim(b.mo, "Mat_L"); var mR = Tim(b.mo, "Mat_R"); if (!mL || !mR) return;
+        var giua = (mL.position + mR.position) / 2; var hu = Tim(b.mo, "MatHuong");
+        var f = hu && (hu.position - giua).sqrMagnitude > 1e-6f ? (hu.position - giua).normalized : b.w.forward;
+        Renderer rang = null; foreach (var r in b.mo.GetComponentsInChildren<Renderer>(true)) if (r.name == "Rang") rang = r;
+        var up = Vector3.ProjectOnPlane(b.w.up, f).normalized; var phai = Vector3.Cross(up, f).normalized;
+        var mieng = rang ? rang.bounds.center : giua - up * 0.075f + f * 0.02f;
+        var tam = mieng - f * 0.075f + up * 0.035f;   // khớp hàm: sau và trên miệng
+        float sg = Vector3.Dot(Quaternion.AngleAxis(10f, phai) * f, up) < 0 ? 1f : -1f;   // chiều quay làm cằm đi xuống
+        foreach (var mf in b.mo.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (!(mf.name is "MatMa" or "DaDau" or "Rang") || !mf.sharedMesh || !mf.sharedMesh.isReadable) continue;
+            var goc = mf.sharedMesh; var m = Instantiate(goc);
+            var v0 = m.vertices; var wt = new float[v0.Length]; bool co = false;
+            for (int i = 0; i < v0.Length; i++)
+            {
+                var p = mf.transform.TransformPoint(v0[i]);
+                float d = Vector3.Dot(p - mieng, up), e = Vector3.Dot(p - tam, f);
+                wt[i] = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.006f, -0.012f, d)) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.03f, 0.025f, e)) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.17f, -0.10f, d));
+                if (wt[i] > 0) co = true;
+            }
+            if (!co) { Destroy(m); continue; }
+            mf.sharedMesh = m;
+            ham.Add((mf, goc, m, v0, new Vector3[v0.Length], wt, mf.transform.InverseTransformPoint(tam), mf.transform.InverseTransformDirection(phai * sg).normalized));
+        }
+        // lòng miệng tối: há ra không nhìn xuyên đầu
+        longMieng = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(longMieng.GetComponent<Collider>());
+        longMieng.transform.SetParent(b.dau ? b.dau : b.mo, true);
+        longMieng.transform.SetPositionAndRotation(mieng - f * 0.035f - up * 0.015f, Quaternion.LookRotation(f, up));
+        longMieng.transform.localScale = Vector3.one; longMieng.transform.localScale = new Vector3(0.075f / longMieng.transform.lossyScale.x, 0.07f / longMieng.transform.lossyScale.y, 0.06f / longMieng.transform.lossyScale.z);
+        var lr = longMieng.GetComponent<Renderer>(); lr.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = Color.black }; lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+    void HaMieng(float goc)
+    {
+        foreach (var h in ham)
+        {
+            for (int i = 0; i < h.v0.Length; i++) h.v[i] = h.w[i] <= 0 ? h.v0[i] : h.tam + Quaternion.AngleAxis(goc * h.w[i], h.truc) * (h.v0[i] - h.tam);
+            h.m.vertices = h.v; h.m.RecalculateBounds();
+        }
+    }
+    void TraHam()
+    {
+        foreach (var h in ham) { if (h.mf) h.mf.sharedMesh = h.goc; if (h.m) Destroy(h.m); }
+        ham.Clear();
+        if (longMieng) Destroy(longMieng);
     }
 
     public string lyDoNhim = "";

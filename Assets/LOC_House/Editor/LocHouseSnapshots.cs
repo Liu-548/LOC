@@ -202,6 +202,46 @@ public static class LocHouseSnapshots
         Debug.Log("[LOC] Đã chụp kiểm tra nâng nhà 2-10 → " + Out);
     }
 
+    // [22/11] chụp riêng gói hàng treo trên cổng (Đêm 3) — mở scene Đêm 3 kèm vào nếu chưa mở, bật tạm gói lên để chụp
+    [MenuItem("LOC/Chụp gói hàng trên cổng")]
+    public static void ChupGoiHang()
+    {
+        System.IO.Directory.CreateDirectory(Out);
+        const string D3 = "Assets/Scenes/LOC_NhaLoc_Dem3.unity";
+        var sc = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(D3);
+        bool moThem = !sc.isLoaded;
+        var tat = new System.Collections.Generic.List<GameObject>();
+        if (moThem)
+        {
+            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+                foreach (var r in UnityEngine.SceneManagement.SceneManager.GetSceneAt(i).GetRootGameObjects()) if (r.activeSelf) { r.SetActive(false); tat.Add(r); }
+            sc = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(D3, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+        }
+        Transform goi = null;
+        for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount && !goi; i++)
+        {
+            var s_ = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i); if (!s_.isLoaded) continue;
+            foreach (var r in s_.GetRootGameObjects()) foreach (var t in r.GetComponentsInChildren<Transform>(true)) if (t.name == "VT_GoiHang" && t.gameObject.scene == s_) { goi = t; break; }
+        }
+        bool bat = goi && !goi.gameObject.activeSelf; if (bat) goi.gameObject.SetActive(true);
+        // ban đêm cổng đóng (dựng sẵn là mở) → đóng tạm cả ba cánh để chụp đúng như lúc chơi
+        var cuaDong = new System.Collections.Generic.List<(Transform, Quaternion)>();
+        foreach (var d in Object.FindObjectsByType<LocDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (d.name.StartsWith("CanhCong_") || d.name.StartsWith("CuaNgachCong")) { cuaDong.Add((d.transform, d.transform.localRotation)); if (d.dungSanLaMo) d.transform.localRotation = Quaternion.Euler(0, d.goc, 0) * d.transform.localRotation; }
+        var go = new GameObject("_CamKiemTra"); var cam = go.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.05f, 0.06f, 0.09f);
+        cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 60;
+        var p = goi ? goi.position : new Vector3(4.5f, 1.2f, -5.2f);
+        View(cam, "60_GoiHang_TuCuaChinh", 4.6f, 1.65f, 0.4f, p.x, p.y, p.z);
+        View(cam, "61_GoiHang_TuSan", 4.3f, 1.65f, -2.6f, p.x, p.y, p.z);
+        View(cam, "62_GoiHang_Gan", p.x - 0.3f, 1.6f, p.z + 1.0f, p.x, p.y, p.z);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(Out, "60_GoiHang.txt"), goi ? $"gói hàng ở ({p.x:0.00}, {p.y:0.00}, {p.z:0.00})" : "KHÔNG thấy VT_GoiHang trong scene Đêm 3");
+        Object.DestroyImmediate(go);
+        foreach (var (t, q) in cuaDong) if (t) t.localRotation = q;
+        if (bat) goi.gameObject.SetActive(false);
+        if (moThem) { UnityEditor.SceneManagement.EditorSceneManager.CloseScene(sc, true); foreach (var r in tat) if (r) r.SetActive(true); }
+    }
+
     static void View(Camera cam, string name, float x, float y, float z, float tx, float ty, float tz)
     {
         cam.transform.position = new Vector3(x, y, z);
