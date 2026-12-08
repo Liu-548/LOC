@@ -137,29 +137,6 @@ public static class LocTuMo
         }
     }
 
-    [MenuItem("LOC/Debug tủ")]
-    public static void DebugTu()
-    {
-        var sb = new System.Text.StringBuilder();
-        foreach (var tu in Bang)
-            foreach (var t in Object.FindObjectsByType<LocProp>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(x => x.name == tu.ten))
-            {
-                var g = Goc(t.transform, tu.moHinh);
-                sb.AppendLine($"== {tu.ten} g={(g ? g.name : "null")} parent={(g && g.parent ? g.parent.name : "-")} prefabRoot={(g ? PrefabUtility.IsAnyPrefabInstanceRoot(g.gameObject) : false)}");
-                if (!g) continue;
-                foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true).Take(6))
-                {
-                    var m = mf.sharedMesh; if (!m) { sb.AppendLine($"   {mf.name}: no mesh"); continue; }
-                    var vs = new List<Vector3>(); m.GetVertices(vs);
-                    var M = g.worldToLocalMatrix * mf.transform.localToWorldMatrix;
-                    var b = new Bounds(M.MultiplyPoint3x4(m.bounds.min), Vector3.zero); b.Encapsulate(M.MultiplyPoint3x4(m.bounds.max));
-                    sb.AppendLine($"   {mf.name}: readable={m.isReadable} vc={m.vertexCount} got={vs.Count} sub={m.subMeshCount} gLocal {b.min:F3}..{b.max:F3}");
-                }
-            }
-        System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_DebugTu.txt", sb.ToString());
-        Debug.Log("[LOC] debug tủ xong");
-    }
-
     static Transform Goc(Transform t, string moHinh)
     {
         var cs = t.GetComponentsInChildren<Transform>(true).Where(x => x.name == moHinh).ToList();

@@ -235,10 +235,9 @@ public static class LocDoTrongTu
         return Dien(ten, 0, 0, inst, f);
     }
 
-    static int dem;
     static int Dien(string ten, int idx, int cp, int inst, F f)
     {
-        int truoc = f.box.childCount; dem = 0;
+        int truoc = f.box.childCount;
         float W = f.w, D = f.d, H = f.h, hw = W / 2;
         switch (ten)
         {

@@ -57,11 +57,4 @@ public static partial class LocHouseBuilder
         cur = old;
     }
 
-    // trụ lan can ở góc chiếu nghỉ (cao 1,0 so với mặt chiếu nghỉ) + cột đỡ góc chiếu nghỉ từ sàn
-    static void TruChieuNghi(string n, float x, float z, float landY, float floorY, float zCot)
-    {
-        Box(n + "_Tru", x - 0.045f, x + 0.045f, landY, landY + 1.0f, z - 0.045f, z + 0.045f, GoThang, true);
-        Box(n + "_Mu", x - 0.06f, x + 0.06f, landY + 1.0f, landY + 1.04f, z - 0.06f, z + 0.06f, GoThang, false);
-        Box(n + "_Cot", x - 0.08f, x + 0.02f, floorY, landY - 0.15f, zCot - 0.10f, zCot, Tuong, true);
-    }
 }

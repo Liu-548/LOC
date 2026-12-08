@@ -172,32 +172,6 @@ public class LocTay : MonoBehaviour
     static (Vector3, Quaternion) Chap(bool laTrai) =>
         (new Vector3(laTrai ? -0.021f : 0.021f, -0.19f, 0.33f), Quaternion.LookRotation(new Vector3(0, 0.85f, 0.5f).normalized, laTrai ? Vector3.left : Vector3.right));
 
-#if UNITY_EDITOR
-    // thử trong Editor (menu LOC → Thử tay: chụp): đặt tay đứng yên ở giữa một việc rồi chụp từ camera người chơi
-    public void ThuTinh(string viec, Vector3 diem)
-    {
-        I = this;
-        foreach (var t in new[] { phai, trai }) if (t) t.gameObject.SetActive(false);
-        if (nhang) nhang.SetActive(false); if (amTra) amTra.SetActive(false);
-        void Dat(bool laTrai, (Vector3 p, Quaternion r) pr, string tt)
-        {
-            var k = laTrai ? trai : phai; if (!k) return;
-            k.gameObject.SetActive(true); k.localPosition = pr.p; k.localRotation = pr.r;
-            DatTT(laTrai ? xuongTrai : xuongPhai, laTrai ? ttTrai : ttPhai, TT(tt), TT(tt), 1);
-        }
-        var cam = transform.parent;
-        switch (viec)
-        {
-            case "cham": Dat(false, Toi(diem, false), "Nhon"); break;
-            case "hai": Dat(false, Toi(diem + cam.right * 0.07f, false), "Cam"); Dat(true, Toi(diem - cam.right * 0.07f, true), "Cam"); break;
-            case "xoe": Dat(false, Toi(diem + cam.right * 0.04f, false), "Xoe"); Dat(true, Toi(diem - cam.right * 0.04f, true), "Xoe"); break;
-            case "chap": Dat(false, Chap(false), "Chap"); Dat(true, Chap(true), "Chap"); if (nhang) nhang.SetActive(true); break;
-            case "giu": Dat(true, TayTraiGiu(), "Tha"); break;
-            case "tra": if (amTra) amTra.SetActive(true); var (p, r) = Toi(diem + Vector3.up * 0.16f + cam.right * 0.10f, false, 0.05f); Dat(false, (p, r * Quaternion.Euler(0, 0, 35f)), "Cam"); break;
-        }
-    }
-    public void ThuTat() { foreach (var t in new[] { phai, trai }) if (t) t.gameObject.SetActive(false); if (nhang) nhang.SetActive(false); if (amTra) amTra.SetActive(false); }
-#endif
 
     // cảnh ban ngày: tay phải cầm ấm rót vào chén trên bàn nước
     public static IEnumerator RotTra(Vector3 chen, float giay)

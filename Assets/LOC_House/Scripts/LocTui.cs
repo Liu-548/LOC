@@ -53,8 +53,8 @@ public class LocTui : MonoBehaviour
 
     // ───── [21/10 gộp] API cho hệ mini game (LocTuongTacMG, LocMG_*): món theo id, không cần LocVatPham
     public static string DangCam;   // id món đang cầm (LocTuongTacMG tự cầm khi dùng), hoặc null
-    public static string TenMon(string id) => I && I.mon.TryGetValue(id, out var v) ? v.ten : tenRieng.TryGetValue(id, out var t) ? t : LocId.Ten(id);
-    public static void Nhan(string id, string ten = null, bool bao = true)   // ten = null: lấy LocId.Ten · bao: phụ đề "Nhặt được"
+    public static string TenMon(string id) => I && I.mon.TryGetValue(id, out var v) ? v.ten : tenRieng.TryGetValue(id, out var t) ? t : id;
+    public static void Nhan(string id, string ten = null, bool bao = true)   // ten = null: lấy tên đã biết (hoặc mã) · bao: phụ đề "Nhặt được"
     {
         if (string.IsNullOrEmpty(id) || ids.Contains(id)) return;
         ids.Add(id);

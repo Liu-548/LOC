@@ -164,27 +164,6 @@ public static partial class LocHouseBuilder
         TBx(p, "PhongBi_Nap", 0.08f, 0.613f + ry.Length * 0.003f, 0.012f, 0.1f, 0.0008f, 0.03f, mep, ry[ry.Length - 1]);
     }
 
-    // ───────── PK-72 bát hương 0,16 × 0,15 × 0,31: bát sứ vành xanh, tro, ba cây nhang cháy dở
-    static void XayBatHuong(Transform p)
-    {
-        var su = M("M_Tang_Su", "#D9D3C2"); var xanh = M("M_Tang_SuXanh", "#2F4F7F"); var tro = M("M_Tang_Tro", "#7C7870");
-        var nhang = M("M_Tang_Nhang", "#A63A25"); var than = Phat("M_Tang_DauNhang", "#FF5A1A", 2f);
-        TCy(p, "Chan", 0, 0, 0, 0.08f, 0.014f, su);
-        TCy(p, "Than_Duoi", 0, 0.014f, 0, 0.115f, 0.04f, su);
-        TCy(p, "Vien_Xanh", 0, 0.045f, 0, 0.118f, 0.006f, xanh);
-        TCy(p, "Than_Tren", 0, 0.054f, 0, 0.15f, 0.04f, su);
-        TCy(p, "Tro", 0, 0.094f, 0, 0.128f, 0.006f, tro);
-        float[,] st = { { -0.02f, 0.01f, 6f, -4f }, { 0.015f, -0.015f, -3f, 5f }, { 0f, 0.025f, -5f, -2f } };
-        for (int i = 0; i < 3; i++)
-        {
-            var n = Cb(p, "Nhang", new Vector3(st[i, 0], 0.205f, st[i, 1]), new Vector3(0.004f, 0.105f, 0.004f), nhang, PrimitiveType.Cylinder);
-            n.transform.localRotation = Quaternion.Euler(st[i, 2], 0, st[i, 3]);
-            Cb(p, "Dau_Chay", n.transform.localPosition + n.transform.localRotation * new Vector3(0, 0.105f, 0), Vector3.one * 0.007f, than, PrimitiveType.Sphere);
-        }
-        foreach (var (x, z) in new[] { (-0.04f, -0.02f), (0.045f, 0.02f) })   // chân nhang cũ đã cháy hết
-            TCy(p, "Chan_Nhang", x, 0.1f, z, 0.004f, 0.035f, tro);
-    }
-
     // ───────── PK-73 linh vị 0,17 × 0,10 × 0,34
     // [27/10 chơi thử] "bài vị không phải linh vị": bản cũ là tấm gỗ dày trên đế gỗ — trông như bài vị gỗ (làm sau tang, đặt bàn thờ gia tiên).
     //  Bàn thờ vong dùng LINH VỊ: tờ giấy trắng viền đen (thầy viết lúc nhập quan) cài trong khung mỏng màu đen, dựng bằng chân chống sau.
@@ -203,23 +182,6 @@ public static partial class LocHouseBuilder
         // [2/11] chân chống cũ (0,24 m · 18°) đâm xuyên ra trước mặt linh vị → ngắn 0,20 m, gốc lùi sau, đầu chân vừa chạm lưng khung
         var chong = TBx(p, "Chan_Chong", 0, 0, -0.051f, 0.012f, 0.20f, 0.006f, den);
         chong.transform.localRotation = Quaternion.Euler(14f, 0, 0);
-    }
-
-    // ───────── PK-74 bát cơm quả trứng đôi đũa 0,13 × 0,13 × 0,25: cơm đầy vun, trứng luộc, đũa cắm thẳng
-    static void XayBatCom(Transform p)
-    {
-        var su = M("M_Tang_Su", "#D9D3C2"); var xanh = M("M_Tang_SuXanh", "#2F4F7F");
-        var com = M("M_Tang_Com", "#F1EEE4"); var trung = M("M_Tang_Trung", "#F4EFD8"); var dua = M("M_Tang_Dua", "#8B6A3E");
-        TCy(p, "Chan", 0, 0, 0, 0.05f, 0.012f, su);
-        TCy(p, "Bat", 0, 0.012f, 0, 0.12f, 0.055f, su);
-        TCy(p, "Vien_Xanh", 0, 0.04f, 0, 0.122f, 0.005f, xanh);
-        TEl(p, "Com", 0, 0.067f, 0, 0.115f, 0.07f, 0.115f, com);
-        TEl(p, "Trung", 0, 0.118f, 0.015f, 0.04f, 0.052f, 0.04f, trung);
-        foreach (var (x, t) in new[] { (-0.009f, 2f), (0.009f, -2f) })
-        {
-            var d = Cb(p, "Dua", new Vector3(x, 0.16f, -0.025f), new Vector3(0.005f, 0.18f, 0.005f), dua);
-            d.transform.localRotation = Quaternion.Euler(3, 0, t);
-        }
     }
 
     // ───────── PK-75 đèn dầu 0,12 × 0,12 × 0,27: đế + bình dầu đồng, bấc, ống khói thuỷ tinh trong mờ, ngọn lửa

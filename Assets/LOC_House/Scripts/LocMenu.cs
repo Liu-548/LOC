@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 //  · Tự lưu đầu mỗi đêm (LocCotTruyen.DauDem gọi DauDem) — một chỗ lưu, PlayerPrefs. Thẻ đêm (11) hiện lúc đó.
 //  · Esc trong game = tạm dừng (09): hình đứng, mờ, rút màu; Time.timeScale = 0 nên ma, mất điện, thoại đều dừng.
 //  · Death Ending (12): LocMa gọi ManChet → hai lựa chọn. Kết cục ghi bằng DatKet (số lần + ảnh chụp) cho màn Ending (13).
-//  · Đang tự kiểm (cờ EditorPrefs LOC_TuKiem*, LOC_ThuCauThang, LOC_ChanDoanNhay) → menu đứng ngoài hoàn toàn.
+//  · Đang tự kiểm (cờ EditorPrefs LOC_TuKiem*) → menu đứng ngoài hoàn toàn.
 [DefaultExecutionOrder(-100)]
 public class LocMenu : MonoBehaviour
 {
@@ -171,7 +171,7 @@ public class LocMenu : MonoBehaviour
     {
         I = this;
 #if UNITY_EDITOR
-        foreach (var k in new[] { "LOC_TuKiemGamePlay", "LOC_TuKiemNhim", "LOC_TuKiemMa", "LOC_ThuCauThang", "LOC_ChanDoanNhay", "LOC_ThuXeBuyt", "LOC_TuKiemGiacMo" })
+        foreach (var k in new[] { "LOC_TuKiemNhim", "LOC_TuKiemMa", "LOC_TuKiemGiacMo" })
             if (UnityEditor.EditorPrefs.GetBool(k, false)) tat = true;
 #endif
         if (tat) { enabled = false; return; }

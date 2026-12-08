@@ -144,15 +144,3 @@ public static partial class LocHouseBuilder
         return l.ToArray();
     }
 }
-
-public static class LocTuKiemGamePlayMenu
-{
-    [UnityEditor.MenuItem("LOC/Tự kiểm gameplay (Play)")]
-    static void Chay()
-    {
-        UnityEditor.EditorPrefs.SetBool("LOC_TuKiemGamePlay", true);
-        if (!UnityEditor.EditorPrefs.HasKey("LOC_RIB")) UnityEditor.EditorPrefs.SetBool("LOC_RIB", UnityEditor.PlayerSettings.runInBackground);
-        UnityEditor.PlayerSettings.runInBackground = true;   // LocNhimImport.TraLaiRIB trả lại khi thoát Play
-        UnityEditor.EditorApplication.isPlaying = true;
-    }
-}

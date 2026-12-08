@@ -15,21 +15,6 @@ public static class LocSceneAudit
     const string ReportPath = "Assets/LOC_House/BaoCao_RaSoat.txt";
     const float Eps = 0.004f, MaxWallPush = 0.4f, MaxOverlapPush = 0.6f;
 
-    [MenuItem("LOC/Rà soát: chạm sàn + chồng lấn")]
-    public static void RunMenu()
-    {
-        // bật tạm các nhóm Đêm 2/3 đang ẩn để rà luôn
-        var hidden = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .Where(t => (t.name is "Dem2" or "Dem3") && !t.gameObject.activeSelf).ToList();
-        foreach (var t in hidden) t.gameObject.SetActive(true);
-        var log = Run();
-        foreach (var t in hidden) t.gameObject.SetActive(false);
-        EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
-        System.IO.File.WriteAllText(ReportPath, log);
-        AssetDatabase.Refresh();
-        Debug.Log("[LOC] Rà soát xong — xem " + ReportPath + "\n" + log.Split('\n').FirstOrDefault(l => l.StartsWith("TỔNG")));
-    }
-
     public static string Run()
     {
         var sb = new StringBuilder();

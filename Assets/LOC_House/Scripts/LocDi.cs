@@ -126,18 +126,6 @@ public class LocDi : MonoBehaviour
     System.Func<Vector3> namToi; float namW; Transform vaiR, khuyuR, coTayR;
     public void NamTay(System.Func<Vector3> toi) { if (toi != null) namToi = toi; namBat = toi != null; }
     bool namBat;
-#if UNITY_EDITOR
-    // thử trong Editor (LocThuTay "bac"): vươn tay ngay tới p, rồi ThuTha() trả xương về như cũ
-    Quaternion qVai, qKhuyu;
-    public void ThuNam(Vector3 p)
-    {
-        if (!vaiR) foreach (var t in GetComponentsInChildren<Transform>(true)) { if (t.name == "UpperArm_R") vaiR = t; if (t.name == "LowerArm_R") khuyuR = t; if (t.name == "Hand_R") coTayR = t; }
-        if (vaiR) { qVai = vaiR.localRotation; qKhuyu = khuyuR.localRotation; }
-        namToi = () => p; namBat = true; namW = 1f; NamTayIK();
-    }
-    public string ThuBao() => vaiR ? $"vai {vaiR.position} khuỷu {khuyuR.position} cổ tay {coTayR.position}" : "không thấy xương tay phải";
-    public void ThuTha() { if (vaiR) { vaiR.localRotation = qVai; khuyuR.localRotation = qKhuyu; } namBat = false; namW = 0f; }
-#endif
     void NamTayIK()
     {
         namW = Mathf.MoveTowards(namW, namBat ? 1f : 0f, Time.deltaTime / 0.6f);

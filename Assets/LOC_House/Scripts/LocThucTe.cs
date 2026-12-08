@@ -22,7 +22,6 @@ public class LocThucTe : MonoBehaviour
     static Bounds VUNG = PK;
     readonly List<GameObject> probes = new();
 
-    const bool LAM_NGAY = true;   // [03/11 chiều] false = trả lại cách cũ (rải nhiều khung)
     static VolumeProfile ho; Volume vol;
     ParticleSystem bui;
     readonly Dictionary<Renderer, Material[]> goc = new();
@@ -113,8 +112,6 @@ public class LocThucTe : MonoBehaviour
         // [03/11 chiều] làm XONG TRONG MỘT KHUNG (trước: 40 vật / khung → người chơi thấy đồ đổi dần từ bản thường sang bản Blender ~1–2 s).
         //  Lúc vào cảnh thì chạy trong Start (DefaultExecutionOrder 200, sau Start của mọi script khác) → khung đầu tiên đã là bản Thực tế.
         //  Bật / đổi mức trong Cài đặt thì khựng một nhịp sau màn menu, không còn cảnh đổi dần.
-        if (!LAM_NGAY) yield return null;
-        int dem = 0;
         foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!dangBat) yield break;
@@ -136,9 +133,7 @@ public class LocThucTe : MonoBehaviour
                 moi[i] = n;
             }
             if (moi != null) { goc[r] = cu; r.sharedMaterials = moi; CanTangent(r, moi); }
-            if (!LAM_NGAY && ++dem % 40 == 0) yield return null;   // (tắt) rải ra nhiều khung
         }
-        if (!LAM_NGAY) yield return null;
         StartCoroutine(TaoProbes());
         TaoBui();
         // vết bẩn / ố / mốc / nứt trên vỏ nhà (1 draw call)

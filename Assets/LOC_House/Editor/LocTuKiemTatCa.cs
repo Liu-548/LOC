@@ -11,7 +11,9 @@ public static class LocTuKiemTatCa
     const string KHOA = "LOC_TuKiemTatCa_Buoc";
     static readonly string[] DS =
     {
-        "LOC/Tự kiểm gameplay (Play)",
+        "LOC/Tự kiểm Đêm 1 (Play)",
+        "LOC/Tự kiểm Đêm 2 (Play)",
+        "LOC/Tự kiểm Đêm 3 (Play)",
         "LOC/Tự kiểm giấc mơ (Play)",
         "LOC/Tự kiểm cửa (Play)",
         "LOC/Tự kiểm con ma (Play + chụp)",

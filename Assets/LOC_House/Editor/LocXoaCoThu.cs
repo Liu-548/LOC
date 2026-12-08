@@ -6,8 +6,7 @@ using UnityEditor;
 public static class LocXoaCoThu
 {
     static readonly string[] CO = {
-        "LOC_TuKiemGamePlay", "LOC_TuKiemNhim", "LOC_TuKiemMa", "LOC_ThuCauThang",
-        "LOC_ChanDoanNhay", "LOC_ThuXeBuyt", "LOC_TuKiemGiacMo", "LOC_TuKiemCua", "LOC_ChoiThu"
+        "LOC_TuKiemNhim", "LOC_TuKiemMa", "LOC_TuKiemGiacMo", "LOC_TuKiemCua"
     };
 
     static LocXoaCoThu()

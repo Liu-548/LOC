@@ -14,7 +14,7 @@ public class LocTuongTacMG : LocTuongTac
     public Loai loai = Loai.Nhat;
     public string ten = "vật";             // hiện trong gợi ý "[E] ..."
     public string id;                      // Nhat: id món nhận được · khác: tên cờ bật khi xong (tuỳ chọn)
-    public string tenMon;                  // Nhat: tên hiển thị trong túi (rỗng = LocId.Ten)
+    public string tenMon;                  // Nhat: tên hiển thị trong túi (rỗng = mã id)
     public bool giuVat;                    // Nhat: vật vẫn còn đó sau khi nhặt
 
     [Header("Điều kiện")]
@@ -104,7 +104,7 @@ public class LocTuongTacMG : LocTuongTac
         if (an != null) foreach (var g in an) if (g) g.SetActive(false);
         if (khiXong != null) khiXong.Invoke();
         string cau = cauXong ?? "";
-        if (nhanThuong) cau += (cau.Length > 0 ? " — " : "") + "Nhặt được: " + (string.IsNullOrEmpty(thuongTen) ? LocId.Ten(thuongId) : thuongTen);
+        if (nhanThuong) cau += (cau.Length > 0 ? " — " : "") + "Nhặt được: " + (string.IsNullOrEmpty(thuongTen) ? thuongId : thuongTen);
         if (cau.Length > 0 && loai != Loai.Nhat) LocFirstPerson.PhuDe(cau, 3f, false);
         if (loai == Loai.Nhat && !giuVat) gameObject.SetActive(false);
         if (nhinVao && cauPhatHien != null && cauPhatHien.Length > 0 && gameObject.activeInHierarchy) StartCoroutine(PhatHien());

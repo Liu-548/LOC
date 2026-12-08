@@ -625,16 +625,4 @@ public static partial class LocKhuPho
         tile[m] = (1f, 1f);
         return mats["XB_Kinh"] = m;
     }
-
-    // ═════════════════════════ thử trong Play: chạy cảnh mở đầu, chụp ảnh vào LOC_KiemTra/XeBuyt/, tự thoát
-    [MenuItem("LOC/Thử xe buýt mở đầu (Play)")]
-    static void ThuXeBuyt()
-    {
-        if (EditorApplication.isPlaying) return;
-        if (System.IO.Directory.Exists("LOC_KiemTra/XeBuyt"))
-            foreach (var f in System.IO.Directory.GetFiles("LOC_KiemTra/XeBuyt")) System.IO.File.Delete(f);
-        if (EditorSceneManager.GetActiveScene().path != LocHouseBuilder.CanhDem(1)) EditorSceneManager.OpenScene(LocHouseBuilder.CanhDem(1));   // [6/11] xe buýt chỉ có ở Đêm 1
-        EditorPrefs.SetBool("LOC_ThuXeBuyt", true);
-        EditorApplication.isPlaying = true;
-    }
 }

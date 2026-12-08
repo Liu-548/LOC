@@ -200,13 +200,6 @@ public class LocNhim : MonoBehaviour
     Coroutine coTham, coQuay;
     IEnumerator VeNgu(float sau) { yield return new WaitForSeconds(sau); if (!thuc && !dangCanh && !dangThoai) Clip("Nam_Ngu", 0.6f, TocTho); }
 
-    bool DangNhinEm(float xa, float goc)
-    {
-        if (!cam || !head) return false;
-        var d = head.position - cam.position;
-        return d.magnitude < xa && Vector3.Angle(cam.forward, d) < goc;
-    }
-
     void LateUpdate()
     {
         float dt = Time.deltaTime;

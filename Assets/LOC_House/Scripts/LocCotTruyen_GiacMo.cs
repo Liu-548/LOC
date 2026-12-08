@@ -67,7 +67,7 @@ public partial class LocCotTruyen
     // tắt đèn phòng Khôi trước khi nằm (bật dậy giữa đêm thì phòng tối — kế hoạch mục 4) · trả về bật/tắt cũ (phím thử)
     LocCongTac CongTacPhongKhoi() { var g = GameObject.Find("CongTac_PhongKhoi"); return g ? g.GetComponent<LocCongTac>() : null; }
 
-    public void DiNguNgay() { if (!dangCanh && !LocGiacMo.dangMo) StartCoroutine(DiNgu(false)); }   // LocChoiThu
+    public void DiNguNgay() { if (!dangCanh && !LocGiacMo.dangMo) StartCoroutine(DiNgu(false)); }   // LocTuKiemGiacMo
     IEnumerator DiNguThu() { yield return DiNgu(true); }
 
     // [E] Đi ngủ → tối dần → mơ → tỉnh dậy trên giường → (thật) hết đêm · (thử) trả điều khiển ở đêm hiện tại

@@ -61,7 +61,6 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
         LocNhim.SauEvil = () => StartCoroutine(KetThuc("Anh không đếm lại bao giờ."));
         foreach (var n in tenCong) { var d = GameObject.Find(n)?.GetComponent<LocDoor>(); if (d) cong.Add(d); }
         KhoiTaoV34();
-        KhoiTaoManhMa();   // [14/11] câu đố mã két 4 mảnh (LocCotTruyen_ManhMa.cs)
         KhoiTaoGiacMo();
         ApDem(LocMa.dem);
         if (sauBanNgay) { sauBanNgay = false; StartCoroutine(VaoSauBanNgay()); } else DauDem();

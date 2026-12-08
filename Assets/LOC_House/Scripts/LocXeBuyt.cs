@@ -54,9 +54,6 @@ public class LocXeBuyt : MonoBehaviour
         for (int i = 1; i < duong.Length; i++) sAt[i] = sAt[i - 1] + Vector3.Distance(duong[i - 1], duong[i]);
         denGoc = new float[denTrong.Length]; for (int i = 0; i < denTrong.Length; i++) denGoc[i] = denTrong[i].intensity;
         DatXe(0, 0, 0);
-#if UNITY_EDITOR
-        if (UnityEditor.EditorPrefs.GetBool("LOC_ThuXeBuyt", false)) { choChay = true; thu = true; }
-#endif
         try { DungBacTai(); } catch (System.Exception e) { Debug.LogWarning("[LOC] Bác tài mới: " + e.Message); }
     }
     void Start() { if (!choChay) gameObject.SetActive(false); }
@@ -163,10 +160,9 @@ public class LocXeBuyt : MonoBehaviour
         amMay = Nguon(dongCo, 0.5f, true, false); amDem = Nguon(coTrung, 0f, true, false); amCua = Nguon(null, 0.8f, false, false);
 
         while (LocMenu.DangChe) { Khoa(); Nhin(); Cam(); yield return null; }   // thẻ "ĐÊM 1" che màn: xe đứng chờ ở đầu tuyến
-        Chup("00_batdau_nhin_truoc", 0.6f);
 
         // ── chạy
-        float sDung = sAt[iDung]; int mocKe = 0; float t0 = Time.time, vTruoc = v, gocTruoc = transform.eulerAngles.y;
+        float sDung = sAt[iDung]; int mocKe = 0; float vTruoc = v, gocTruoc = transform.eulerAngles.y;
         while (s < sDung - 0.02f)
         {
             if (DaBoQua()) yield break;
@@ -180,7 +176,7 @@ public class LocXeBuyt : MonoBehaviour
             chongNgu = Mathf.Lerp(chongNgu, Mathf.Clamp(-gia * 0.55f, -1.4f, 1.6f), dt * 3f);
             nghieng = Mathf.Lerp(nghieng, Mathf.Clamp(quay * v * 0.012f, -2.4f, 2.4f), dt * 3f);
             DatXe(s, chongNgu, nghieng);
-            while (mocKe < moc.Length && s >= moc[mocKe]) { if (mocKe < DOC_THOAI.Length) LocTui.Noi(DOC_THOAI[mocKe]); ChupMoc(mocKe); mocKe++; }
+            while (mocKe < moc.Length && s >= moc[mocKe]) { if (mocKe < DOC_THOAI.Length) LocTui.Noi(DOC_THOAI[mocKe]); mocKe++; }
             if (amMay) amMay.pitch = 0.72f + 0.42f * Mathf.Clamp01(v / 10f) + Mathf.Max(0, gia) * 0.04f;
             if (amDem) amDem.volume = Mathf.MoveTowards(amDem.volume, GanSong() ? 0.32f : 0.06f, dt * 0.25f);
             NhayDen();
@@ -188,7 +184,6 @@ public class LocXeBuyt : MonoBehaviour
             yield return null;
         }
         s = sDung; v = 0;
-        if (thu) Log($"chạy {Time.time - t0:0.0} s, {sDung:0} m");
 
         // ── dừng: phanh hơi, mũi xe nhún lại
         Choi(phanh, 0.7f);
@@ -200,10 +195,8 @@ public class LocXeBuyt : MonoBehaviour
             Nhin(); Rung(Time.deltaTime); Cam(); yield return null;
         }
         DatXe(s, 0, 0);
-        float tXuong = Time.time;
         StartCoroutine(Cua(true));
         yield return Doi(0.9f, true);
-        Chup("04_dung_cua_mo", 0f);
 
         // ── bác tài hỏi, mắt tự quay về phía cửa
         var thoai = new (string ai, string cau)[] { ("BÁC TÀI", "Nhà có việc hả cháu?"), ("KHÔI", "Dạ."), ("BÁC TÀI", "Ừ. Xuống cẩn thận.") };
@@ -252,13 +245,10 @@ public class LocXeBuyt : MonoBehaviour
                 yaw = Mathf.LerpAngle(y0, yw, a); pitch = Mathf.Lerp(q0, pt, a);
                 Cam(); yield return null;
             }
-            if (i == 3) Chup("05_buoc_xuong", 0f);
         }
         p.localPosition = cuoi; camY = 1.52f; yaw = yawCuoi; pitch = pitchCuoi; Cam();
-        if (thu) Log($"xuống xe {Time.time - tXuong:0.0} s");
         TraNguoi();
         StartCoroutine(ChayDi());
-        if (thu) StartCoroutine(ThuNhinXe());
     }
 
     // trả người chơi về đúng tư thế LocFirstPerson đang giữ — không giật hình
@@ -316,9 +306,6 @@ public class LocXeBuyt : MonoBehaviour
 
     void Nhin()
     {
-#if UNITY_EDITOR
-        if (thu) { NhinThu(); return; }
-#endif
         var ms = Mouse.current;
         if (ms == null || Cursor.lockState != CursorLockMode.Locked || LocMenu.DangChe) return;
         var d = ms.delta.ReadValue() * fp.look;
@@ -418,49 +405,5 @@ public class LocXeBuyt : MonoBehaviour
     {
         for (float t = 0; t < giay; t += Time.deltaTime) { if (DaBoQua()) yield break; Khoa(); Nhin(); if (rungXe) Rung(Time.deltaTime * 0.3f); Cam(); yield return null; }
     }
-
-    // ───── thử (Editor): LOC → Thử xe buýt mở đầu — tự quay đầu theo kịch bản, chụp ảnh vào LOC_KiemTra/XeBuyt/, xong tự thoát Play
-    bool thu;
-    void Log(string s) { System.IO.Directory.CreateDirectory("LOC_KiemTra/XeBuyt"); System.IO.File.AppendAllText("LOC_KiemTra/XeBuyt/log.txt", $"{System.DateTime.Now:HH:mm:ss} {s}\n"); }
-    void Chup(string ten, float tre) { if (thu) StartCoroutine(ChupSau(ten, tre)); }
-    IEnumerator ChupSau(string ten, float tre)
-    {
-        yield return new WaitForSeconds(tre);
-        System.IO.Directory.CreateDirectory("LOC_KiemTra/XeBuyt");
-        ScreenCapture.CaptureScreenshot($"LOC_KiemTra/XeBuyt/{ten}.png");
-        Log($"chụp {ten}  s={s:0} v={v:0.0} xe=({transform.position.x:0.0},{transform.position.z:0.0})");
-    }
-    static readonly string[] TEN_MOC = { "01_pho", "01b_pho_cuaso", "02_pho_xa", "03_ben_song", "03b_qua_ben", "03c_cuoi_song", "06_re_pho_nha", "07_thay_rap" };
-    void ChupMoc(int i) { if (thu && i < TEN_MOC.Length) Chup(TEN_MOC[i], i == 3 ? 2.6f : 0.8f); }
-#if UNITY_EDITOR
-    // hướng nhìn khi thử: nhìn trước lúc đầu, nhìn cửa sổ phải ở phố/bến/rạp, nhìn ra trước ở đoạn rẽ
-    void NhinThu()
-    {
-        float yd = 0, pd = -3;
-        if (moc.Length > 7)
-        {
-            if (s > moc[0] + 15 && s < moc[2]) yd = 75;
-            else if (s >= moc[3] - 20 && s < moc[5]) yd = 82;
-            else if (s >= moc[7] - 25) yd = 70;
-        }
-        yaw = Mathf.MoveTowardsAngle(yaw, yd, Time.deltaTime * 55f); pitch = Mathf.MoveTowards(pitch, pd, Time.deltaTime * 20f);
-    }
-    IEnumerator ThuNhinXe()
-    {
-        yield return new WaitForSeconds(0.5f);
-        Chup("08_ve_cong", 0f);
-        yield return new WaitForSeconds(1.3f);
-        if (fp) fp.DatTuThe(fp.transform.position, transform.position + Vector3.up * 1.4f);   // quay lại nhìn xe đóng cửa, chạy đi
-        Chup("09_xe_chay_di", 0.4f);
-        yield return new WaitForSeconds(2.2f);
-        Chup("10_xe_xa_dan", 0f);
-        yield return new WaitForSeconds(1.0f);
-        Log("xong");
-        UnityEditor.EditorPrefs.SetBool("LOC_ThuXeBuyt", false);
-        UnityEditor.EditorApplication.isPlaying = false;
-    }
-#else
-    void NhinThu() { }
-    IEnumerator ThuNhinXe() { yield break; }
-#endif
 }
+

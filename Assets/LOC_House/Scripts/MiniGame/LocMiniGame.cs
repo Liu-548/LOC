@@ -132,16 +132,6 @@ public abstract class LocMiniGame : MonoBehaviour
         Hop(new Rect(r.xMax - day, r.y, day, r.height), c);
     }
 
-    // đoạn thẳng a→b dày day (vẽ bằng ô trắng xoay quanh a)
-    protected static void VeDay(Vector2 a, Vector2 b, float day, Color c)
-    {
-        var d = b - a; float dai = d.magnitude; if (dai < 0.5f) return;
-        var m = GUI.matrix; var o = GUI.color;
-        GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
-        GUI.color = c;
-        GUI.DrawTexture(new Rect(a.x, a.y - day / 2f, dai, day), Texture2D.whiteTexture);
-        GUI.color = o; GUI.matrix = m;
-    }
 
     protected static Texture2D TaoTexture(Color32[] px, int n)
     {

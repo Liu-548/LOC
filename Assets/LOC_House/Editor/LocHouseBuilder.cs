@@ -257,8 +257,6 @@ public static partial class LocHouseBuilder
     const float W = 7.6f;
     // [2/10] NÂNG NHÀ +0,2 m mỗi tầng (hầm giữ nguyên): trần T1 3,40 · mặt sàn T2 +3,60 · trần T2 +6,80 · mặt sàn T3 +7,00 · trần T3 +10,20 · mặt mái +10,40. Sàn dày 0,20.
     const float C1 = 3.4f, Y2 = 3.6f, C2 = 6.8f, Y3 = 7.0f, C3 = 10.2f, YM = 10.4f;
-    // [29/9 tối] cửa sắt hầm dựng ở tư thế ĐÓNG (khoá treo ở mặt ngoài, hướng phòng khách). Đặt false để trở lại cánh mở áp tường như trước.
-    const bool CuaHamDong = true;
     static readonly System.Random rng = new(2002);
     static float J(float a) => (float)(rng.NextDouble() * 2 - 1) * a;
 
@@ -1372,19 +1370,6 @@ public static partial class LocHouseBuilder
     {
         for (int i = 0; i < risers - 1; i++)
             A("MuiBac_Mon", dir > 0 ? x1 : x0, zs + dir * run * i, baseY + rise * (i + 1), dir > 0 ? 0 : 180, pivot: true);
-    }
-
-    // lan can sắt hoa xiên + tay vịn gỗ cho vế thang chạy +Z dọc mép x; mỗi module dài 1,00 m (đầu dưới ở gốc). rise = độ dốc 1 m (0,68 = 34° · 0,712 = 35°)
-    // file +x → Unity −x nên yaw +90 mới chạy về +Z
-    static void LanCanXien(bool t1, float x, float z0, float y0, int n)
-    {
-        string lc = t1 ? "LanCan_Xien_T1" : "LanCan_Xien_T2", tv = t1 ? "TayVin_Xien_1m_34" : "TayVin_Xien_1m_35";
-        float rise = t1 ? 0.68f : 0.712f;
-        for (int i = 0; i < n; i++)
-        {
-            A(lc, x - 0.03f, z0 + i, y0 + i * rise, 90, pivot: true);
-            A(tv, x - 0.03f, z0 + i, y0 + i * rise + 0.88f, 90, pivot: true);
-        }
     }
 
     // rèm hai lớp (voan sát cửa, vải phía trong) treo trên thanh rèm; top = mép trên rèm

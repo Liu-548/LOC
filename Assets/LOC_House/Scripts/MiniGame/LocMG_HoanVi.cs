@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Mini game tổng quát "ghép tranh hoán vị": ảnh cắt thành cot × hang ô, xáo trộn; bấm hai ô để đổi chỗ cho tới khi đúng.
-// Ảnh vẽ bằng code (VeAnh) — không dùng ảnh người thật. Lớp con: LocMG_GhepAnh, LocMG_GhepChen.
+// Ảnh vẽ bằng code (VeAnh) — không dùng ảnh người thật. Lớp con: LocMG_GhepChen.
 public abstract class LocMG_HoanVi : LocMiniGame
 {
     public int cot = 2, hang = 2;

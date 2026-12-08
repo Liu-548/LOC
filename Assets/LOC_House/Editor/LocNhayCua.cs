@@ -189,7 +189,6 @@ public static class LocNhayCua
         int n = 0;
         foreach (var c in caps)
         {
-            var nk = (Mathf.RoundToInt(c.A.n.x * 20), Mathf.RoundToInt(c.A.n.y * 20), Mathf.RoundToInt(c.A.n.z * 20));
             if (c.A.r != c.B.r)
             {
                 var ra = rs[c.A.r]; var rb = rs[c.B.r];
