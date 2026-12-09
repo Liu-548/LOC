@@ -140,6 +140,7 @@ public static partial class LocHouseBuilder
         Nhim();   // [5/10] em gái Nhím: model + thoại + cơ chế (LocHouseBuilder_Nhim)
         Di();     // [21/10] người dì (người họ hàng Đêm 1): model low-poly + đi ra cổng (LocHouseBuilder_Di)
         Tay();    // [29/10] tay Khôi góc nhìn thứ nhất + tay thầy Đồng (LocHouseBuilder_Tay)
+        Sua1911();   // [19/11] vật quá nhỏ theo bài Tự kiểm Đêm 1/2/3 → to lên (LocHouseBuilder_Sua1911) — trước GamePlay để hộp va chạm theo cỡ mới
         GamePlay();   // [6/10] túi đồ, món nhặt/đọc, két khoá số, cửa hầm khoá (LocHouseBuilder_GamePlay)
         try { LocMiniGameBuilder.DungVaoScene(); }   // [21/10] mini game — lỗi ở đây không được chặn việc lưu scene
         catch (System.Exception e) { Debug.LogException(e); }
@@ -506,7 +507,7 @@ public static partial class LocHouseBuilder
 
         // cầu thang chính T1 → T2 sát tường trái: vế 1 làn trong đi vào, vế 2 làn sát tường đi ra
         Flight("Thang_T1_Ve1", 1.0f, 1.9f, 7.6f, +1, 0, 0.18f, 10, 0.25f, Granito);
-        Slab(0, 1.9f, 9.85f, 10.85f, 1.8f, Granito, 0.15f);
+        Slab(0, 1.9f, 9.85f, 10.85f, 1.8f, Granito, 0.22f);   // [09/12] 0,15 → 0,22: đáy chiếu nghỉ (1,65) cao hơn mặt bậc cuối vế 1 (1,62) → hở khe 3 cm, nhìn xuyên gầm
         Flight("Thang_T1_Ve2", 0, 0.9f, 9.85f, -1, 1.8f, 0.18f, 10, 0.25f, Granito);
         WallZ("VachGiuaHaiVe_T1", 0.9f, 1.0f, 7.5f, 9.85f, 0, Y2, Tuong);   // [2/10 tối] kéo tới sát tường phòng khách (z 7,5) — trước đó hở 10 cm ở chân thang   // lên tới sàn T2 — vế 2 leo tới +3,23 nên vách 2,6 để hở mép
         MuiBacVe(1.0f, 1.9f, 7.6f, +1, 0, 0.18f, 10, 0.25f);
@@ -900,7 +901,7 @@ public static partial class LocHouseBuilder
 
         // cầu thang T2 → T3: 18 bậc 0,178, chiếu nghỉ +1,60
         Flight("Thang_T2_Ve1", 1.0f, 1.9f, 7.6f, +1, y, 0.1889f, 9, 0.25f, Granito);
-        Slab(0, 1.9f, 9.6f, 10.8f, y + 1.7f, Granito, 0.15f);
+        Slab(0, 1.9f, 9.6f, 10.8f, y + 1.7f, Granito, 0.22f);   // [09/12] 0,15 → 0,22: đáy chiếu nghỉ (y+1,55) cao hơn mặt bậc cuối vế 1 (y+1,511) → hở khe 4 cm
         Flight("Thang_T2_Ve2", 0, 0.9f, 9.6f, -1, y + 1.7f, 0.1889f, 9, 0.25f, Granito);
         WallZ("VachGiuaHaiVe_T2", 0.9f, 1.0f, 7.6f, 9.6f, y, y + 3.4f, Tuong);   // lên tới sàn T3 (vế 2 leo tới y+3,2)
         MuiBacVe(1.0f, 1.9f, 7.6f, +1, y, 0.1889f, 9, 0.25f);
@@ -1351,7 +1352,7 @@ public static partial class LocHouseBuilder
             s.transform.SetParent(cur, false);
             s.transform.position = p + Vector3.up * (0.08f + (h - 0.05f - 0.08f) / 2);
             s.transform.localScale = new Vector3(0.014f, h - 0.05f - 0.08f, 0.014f);
-            s.GetComponent<Renderer>().sharedMaterial = Sat;
+            s.GetComponent<Renderer>().sharedMaterial = Sat; LocKhoiBo.Bo(s);
         }
         void Thanh(string nm, float dy, float w, float th, Material m)
         {
@@ -1444,7 +1445,7 @@ public static partial class LocHouseBuilder
         g.name = n; g.transform.SetParent(p, false);
         g.transform.localPosition = pos; g.transform.localScale = size;
         g.GetComponent<Renderer>().sharedMaterial = m;
-        return g;
+        return LocKhoiBo.Bo(g);   // [19/11] bo cạnh
     }
 
     // dải phẳng dày th nối hai điểm a→b (trục dài theo a→b, bề ngang width nằm theo trục còn lại)
@@ -1527,6 +1528,7 @@ public static partial class LocHouseBuilder
     // mắc áo đứng: đế tròn + cột gỗ + hai tầng móc đồng (mô hình .glb cũ không có UV nên texture bị kéo sọc)
     static void MacAoDungMoi(float x, float z, float y)
     {
+        if (FindModel("MacAoDung_Go")) { A("MacAoDung_Go", x, z, y, 0); return; }   // [19/11] model .glb mới (tiện cột, 4 chân cong, móc đồng, mũ cối)
         var p = new GameObject("MacAoDung").transform; p.SetParent(cur, false); p.position = new Vector3(x, y, z);
         Mark(p.gameObject, LocProp.Kieu.San);
         var go = MT("M_MacAo_Go", "D_go.png", 1f, 1f, "#5A3B22");
@@ -1558,6 +1560,7 @@ public static partial class LocHouseBuilder
     // quạt cây (mặt quạt hướng +Z cục bộ): đế đĩa xanh, cột, đầu quạt có lồng khung + 3 cánh — bản .glb cũ chỉ có một đĩa đặc thay cho lồng
     static void QuatCayMoi(float x, float z, float y, float yaw)
     {
+        if (FindModel("QuatCayDung_Moi")) { A("QuatCayDung_Moi", x, z, y, yaw); return; }   // [19/11] model .glb mới (lồng nan thép, 3 cánh, ống lồng)
         var p = new GameObject("QuatCayDung").transform; p.SetParent(cur, false); p.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(0, yaw, 0));
         Mark(p.gameObject, LocProp.Kieu.San);
         var xanh = M("M_Quat_De", "#1F5A34"); var than = M("M_Quat_Than", "#8C9296"); var lgQ = M("M_Quat_Long", "#5F6468"); var canh = M("M_Quat_Canh", "#C9D3D8");

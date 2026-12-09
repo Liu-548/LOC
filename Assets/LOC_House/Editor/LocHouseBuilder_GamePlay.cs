@@ -83,7 +83,7 @@ public static partial class LocHouseBuilder
         var cuaHam = Tim("CuaSatHam (mở)")?.GetComponent<LocDoor>();
         if (cuaHam) { cuaHam.khoa = true; cuaHam.canVatPham = "chia_ham"; cuaHam.loiKhoa = "Khóa treo bên ngoài."; }
 
-        // ── quyển sách gia lễ của mẹ trong tủ thờ — chỉ Đêm 3 mới dám lấy; đọc xong bật cờ doc:sach_gia_le (= da_doc_sach, điều kiện Evil)
+        // ── quyển sách gia lễ của mẹ trong tủ thờ — chỉ Đêm 3 mới dám lấy; đọc xong bật cờ doc:sach_gia_le (= da_doc_sach — từ v3.3 chỉ đổi một dòng độc thoại ở cổng sáng mùng một, không quyết định kết)
         Mon(Tim("SachGiaLe_CuaMe"), "sach_gia_le", "quyển sách", LocVatPham.Kieu.Nhat, "GIA LỄ PHỔ THÔNG — in lần thứ ba, 1998. Của mẹ, kẹp giấy hai chỗ.",
             new[] { "Con xin phép ông bà." }, new[]
             {
@@ -98,6 +98,8 @@ public static partial class LocHouseBuilder
         // ── đồ cúng Đêm 2 (mục 8.2): bát gạo, bát muối ở phòng khách, bó mía ở bếp
         Mon(Tim("LOC_BatGao"), "bat_gao", "bát gạo", LocVatPham.Kieu.Nhat, "Một bát gạo, để dưới đầu linh cữu.", tuDem: 2);
         Mon(Tim("LOC_BatMuoi"), "bat_muoi", "bát muối", LocVatPham.Kieu.Nhat, "Một bát muối hột.", tuDem: 2);
+        Mon(Tim("MamDong"), "mam_dong", "mâm đồng", LocVatPham.Kieu.Nhat, "Cái mâm đồng nhà vẫn bày lễ mùng một tháng bảy. Bố cất trong thùng đồ cúng cuối kho.",
+            new[] { "Mâm đồng. Năm nào mùng một bố cũng bày lễ bằng cái này.", "Năm cái chén mới. Còn bọc giấy báo.", "...Bố mua sẵn từ bao giờ." }, tuDem: 3, chuaToi: "Thùng đồ cúng của bố.");   // [19/11] kho tiệm
         Mon(Tim("BoMia"), "bo_mia", "bó mía", LocVatPham.Kieu.Nhat, "Mía chặt khúc, để cả vỏ. Mua cho đám.", tuDem: 2);
     }
 

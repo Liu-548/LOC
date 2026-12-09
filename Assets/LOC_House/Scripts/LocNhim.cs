@@ -659,6 +659,7 @@ public class LocNhim : MonoBehaviour
     void Bao(string s) { dbg = s; dbgHet = Time.time + 3f; }
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (!hienDebug || LocMenu.DangChe) return;
         var st = new GUIStyle(GUI.skin.label) { fontSize = 13 }; st.normal.textColor = new Color(1, 1, 1, 0.55f);
         int d = Mathf.Clamp(LocMa.dem, 1, 3);
@@ -713,6 +714,7 @@ public class LocNhim : MonoBehaviour
             float t0 = Time.time;
             while (!daTham[d] && Time.time - t0 < 60f)
             {
+                NoiChuyen();   // [09/12] từ 19/11 lần thăm bắt đầu bằng [E] Nói chuyện với Nhím, không tự chạy khi vào phòng (bài kiểm cũ chờ mãi → "thăm không kết thúc")
                 if (choThay && !dangThayKhan) { Chup($"d{d}_truocThay"); ThayKhan(); yield return new WaitForSeconds(1.0f); Chup($"d{d}_dangThay"); }
                 if ((int)((Time.time - t0) * 1.0f) % 3 == 0) Chup($"d{d}_tham");
                 yield return new WaitForSeconds(1f);

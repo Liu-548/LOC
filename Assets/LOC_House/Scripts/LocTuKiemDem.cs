@@ -249,9 +249,9 @@ public class LocTuKiemDem : MonoBehaviour
                 if (!LocTui.Co("he_hu")) Loi("hé hũ: sau 120 s chưa có cờ he_hu (cảnh phòng Nhím chưa xong)");
                 break;
             }
-            case "lay_bat_gao": case "lay_bat_muoi": case "lay_bo_mia": yield return BamThat(V(id.Substring(4)), id.Substring(4)); break;
+            case "lay_mam_dong": case "lay_bat_gao": case "lay_bat_muoi": case "lay_bo_mia": yield return BamThat(V(id.Substring(4)), id.Substring(4)); break;
             case "do_mam":
-                foreach (var m in new[] { "bat_gao", "bat_muoi", "bo_mia" }) if (!LocTui.CoMon(m)) yield return BamThat(V(m), m);
+                foreach (var m in new[] { "mam_dong", "bat_gao", "bat_muoi", "bo_mia" }) if (!LocTui.CoMon(m)) yield return BamThat(V(m), m);
                 break;
             case "bay_mam": yield return BamThat(MG("nl_bay_mam"), "bày mâm (mini game)"); yield return Cho(2); break;
             case "nl_doc_van":
@@ -487,7 +487,7 @@ public class LocTuKiemDem : MonoBehaviour
         if (!muc) { Loi($"'{ten}': không có trong cảnh"); yield break; }
         // nằm trong ngăn / cánh đang đóng → mở ra trước (như người chơi)
         var cua = muc.GetComponentInParent<LocDoor>();
-        if (cua && cua != (Component)muc && !cua.DangMo && !(muc is LocDoor)) { yield return BamThat(cua, "cánh/ngăn chứa " + ten); yield return Cho(0.8f); }
+        if (cua && cua != (Component)muc && !cua.DangMo && !cua.khoa && !(muc is LocDoor)) { yield return BamThat(cua, "cánh/ngăn chứa " + ten); yield return Cho(0.8f); }
         var ds = CacChoDung(muc, out string lyDo);
         if (ds.Count == 0 && CanhChan() is LocDoor chan)
         {
@@ -582,7 +582,7 @@ public class LocTuKiemDem : MonoBehaviour
                 kq.thay = PhanThay(mat, b, c);
                 VeKhung(tex, hcn, new Color(1f, 0.85f, 0.1f));
                 kq.anh = $"{i:000}_{Safe(ten)}.jpg";
-                System.IO.File.WriteAllBytes(dir + "RaVat/" + kq.anh, ThuNho(tex, 960).EncodeToJPG(78));
+                var nho = ThuNho(tex, 960); System.IO.File.WriteAllBytes(dir + "RaVat/" + kq.anh, nho.EncodeToJPG(78)); Destroy(nho);   // [09/12] ảnh thu nhỏ trước không xoá → rò bộ nhớ
                 Destroy(tex);
             }
             var khoaChan = ok ? null : CanhKhoaChan();

@@ -49,6 +49,7 @@ public class LocKetSat : LocTuongTac
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (!dangNhap) return;
         float sk = Screen.height / 1080f; GUI.matrix = Matrix4x4.Scale(new Vector3(sk, sk, 1));
         float W = Screen.width / sk, H = 1080f, w = 260, h = 340, x = (W - w) / 2, y = (H - h) / 2;

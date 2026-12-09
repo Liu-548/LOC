@@ -582,6 +582,7 @@ public class LocMenu : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (man == Man.Khong) return;
         KhoiTao();
         GUI.depth = -100;
@@ -745,7 +746,7 @@ public class LocMenu : MonoBehaviour
             XemTruoc(cx, 775, "Hai năm rồi mới về.", co, fNghieng, C(200, 198, 192));
         }
         string gc = GHI_CHU[tab];
-        if (gc != null) Chu(x0 + 130, y1 - 75, gc, 24, fTay ? fTay : fNghieng, C(80, 70, 60), 0, false);
+        if (gc != null) Chu(x0 + 130, y1 - 75, gc, 24, fNghieng, C(80, 70, 60), 0, false);
         GoiYPhim("↑↓ chọn     ←→ đổi     Q / E  sang mục     Esc  quay lại", y1 + 40);
     }
     void XemTruoc(float cx, float cy, string s, float co, Font f, Color c)

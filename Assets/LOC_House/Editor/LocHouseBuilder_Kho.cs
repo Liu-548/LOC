@@ -105,7 +105,7 @@ public static partial class LocHouseBuilder
         g.transform.rotation = Quaternion.Euler(90, 0, 0);
         g.transform.localScale = new Vector3(d, len / 2, d);
         g.GetComponent<Renderer>().sharedMaterial = m;
-        Object.DestroyImmediate(g.GetComponent<Collider>());
+        Object.DestroyImmediate(g.GetComponent<Collider>()); LocKhoiBo.Bo(g);
         GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
     }
 
@@ -168,6 +168,12 @@ public static partial class LocHouseBuilder
         Ak("XeRua", ix + 0.38f, 16.5f, 0, 0);
         for (int i = 0; i < 3; i++) Ak("CuonLuoiThep", ix - 0.42f + i * 0.42f, 17.75f, 0, 0);
         ChongBao(ix, 18.5f, 3, "BaoXiMang_Le");
+        // [19/11] cuối lối đi chính, dựa tường sau: thùng gỗ "ĐỒ CÚNG" của bố (lễ cúng to mùng một tháng bảy hằng năm — sổ trang 21).
+        // Đêm 3 lấy cái mâm đồng trong thùng để bày mâm cúng (LocCotTruyen_V34.DO_MAM). Thân thùng 0,80 × 0,50 × 0,50, nắp dựng sau lưng.
+        Ak("ThungDoCung_Bo", -2.5f, 18.68f, 0, 180);
+        A("MamDong", -2.5f, 18.535f, 0.145f, 180, k: LocProp.Kieu.CoDinh);   // cố định: rà soát không thả xuống đáy thùng (đồ bên trong không có va chạm)
+        Vol(-2.90f, -2.10f, 0, 0.5f, 18.27f, 18.30f); Vol(-2.90f, -2.10f, 0, 0.5f, 18.77f, 18.80f);   // vách trước / sau (để trống miệng thùng cho tia nhìn tới mâm)
+        Vol(-2.90f, -2.87f, 0, 0.5f, 18.30f, 18.77f); Vol(-2.13f, -2.10f, 0, 0.5f, 18.30f, 18.77f);
         Vol(ix - 0.7f, ix + 0.7f, 0, 0.85f, 15.55f, 17.45f);                 // hai xe rùa
         Vol(ix - 0.65f, ix + 0.65f, 0, 0.95f, 17.55f, 17.95f);               // ba cuộn lưới thép
 

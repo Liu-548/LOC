@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 // [27/10] Phần gameplay v3.3 còn thiếu (VIEC_CON_LAI_GAMEPLAY.md mục 1.1–1.4), làm thành cơ chế chạy được ngay, KHÔNG cần dựng lại nhà:
@@ -29,7 +30,7 @@ public partial class LocCotTruyen
     LocVatPham vpKeo, vpChen3, vpChao, vpLoiNhanMe, vpGiayThay, vpVanKhan, vpGiayGoi, vpGiayNiem;
     LocTuongTacMG mgDanChen, mgBayMam, mgGiuNhang;
     // [02/11] walkthrough #8: mâm cúng Đêm 3 đòi đủ gạo, muối, mía (trước nhặt được mà không dùng vào đâu)
-    static readonly (string id, string ten)[] DO_MAM = { ("bat_gao", "gạo"), ("bat_muoi", "muối"), ("bo_mia", "mía") };
+    static readonly (string id, string ten)[] DO_MAM = { ("mam_dong", "cái mâm"), ("bat_gao", "gạo"), ("bat_muoi", "muối"), ("bo_mia", "mía") };
     string[] canCoMam0; readonly List<string> canMam = new(); string thieuCu;
     LocVatTam kienHang, choDatChao;
     GameObject chaoTrenBan;
@@ -123,7 +124,7 @@ public partial class LocCotTruyen
         });
 
         // ── Đêm 3: gói hàng giấy dầu ngay trong cửa chính
-        var goi = TimV("VT_GoiHang");
+        var goi = TimV("VT_GoiHang", null, 3);
         if (goi)
         {
             kienHang = goi.gameObject.AddComponent<LocVatTam>();
@@ -175,6 +176,7 @@ public partial class LocCotTruyen
     void ApDemV34(int d)
     {
         ChenHam(LocTui.Co("dan_chen"), false, false);
+        if (kienHang && d == 3 && !LocTui.Co("mo_kien") && LocTui.Co("kien_den")) TreoGoiLenCong();
         if (kienHang) kienHang.gameObject.SetActive(d == 3 && !LocTui.Co("mo_kien") && LocTui.Co("kien_den"));   // [02/11] gói chỉ có sau khi giao (GiaoKien)
         if (mgBayMam && d == 3)
         {
@@ -275,6 +277,45 @@ public partial class LocCotTruyen
         chaoTrenBan.SetActive(LocMa.dem == 2);
     }
 
+    // [19/11] gói hàng treo trên cánh cổng phải (mặt quay vào sân, đang đóng + khoá từ Đêm 2): treo bằng một quai lạt móc vào song cổng,
+    //  đáy gói cao ~0,9 m, giữa cánh — đứng ở sân nhìn ra là thấy. Gắn làm con của cánh cổng để có mở cánh (các kết) thì gói đi theo.
+    bool daTreoGoi;
+    void TreoGoiLenCong()
+    {
+        if (daTreoGoi || !kienHang) return;
+        var canh = GameObject.Find("CanhCong_Phai (mở)")?.GetComponent<LocDoor>();
+        if (!canh) { Debug.LogWarning("[LOC] gói hàng: không thấy cánh cổng phải — để chỗ cũ"); return; }
+        if (canh.DangMo) canh.DatNgay(false);
+        Bounds b = default; bool co = false;
+        foreach (var r in canh.GetComponentsInChildren<Renderer>()) { if (!co) { b = r.bounds; co = true; } else b.Encapsulate(r.bounds); }
+        if (!co) { Debug.LogWarning("[LOC] gói hàng: cánh cổng không có lưới — để chỗ cũ"); return; }
+        daTreoGoi = true;
+        var g = kienHang.transform;
+        float day = Mathf.Min(b.min.y + 1.05f, b.max.y - 0.55f);       // đáy gói (gói đứng cao 25 cm)
+        float mat = b.max.z;                                             // mặt cánh quay vào sân (+z)
+        // gói dựng đứng: mặt trên có nhãn son (+y cục bộ) quay ra sân (+z), bề dày 11 cm nằm theo z, cạnh 25 cm thành chiều cao
+        g.SetPositionAndRotation(new Vector3(b.center.x, day + 0.125f, mat + 0.004f), Quaternion.LookRotation(Vector3.down, Vector3.forward));   // cục bộ z → xuống, cục bộ y → ra sân
+        g.SetParent(canh.transform, true);
+        // quai lạt: hai sợi từ hai góc trên của gói chụm lên một móc trên song cổng, cao hơn đỉnh gói 18 cm
+        var vl = g.GetComponentsInChildren<Renderer>(true).Select(r => r.sharedMaterial).FirstOrDefault(m => m && m.name.Contains("Lat")) ?? g.GetComponentInChildren<Renderer>(true)?.sharedMaterial;
+        var dinh = new Vector3(b.center.x, day + 0.25f, mat + 0.055f);
+        var moc = new Vector3(b.center.x, day + 0.43f, mat + 0.012f);
+        foreach (float sx in new[] { -0.12f, 0.12f })
+        {
+            var a = dinh + Vector3.right * sx; var d = moc - a;
+            var q = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(q.GetComponent<Collider>());
+            q.name = "Quai_Lat"; q.transform.SetParent(g, true);
+            q.transform.SetPositionAndRotation((a + moc) / 2, Quaternion.LookRotation(d.normalized, Vector3.forward));
+            q.transform.localScale = Vector3.one; var ls = q.transform.lossyScale;
+            q.transform.localScale = new Vector3(0.012f / ls.x, 0.004f / ls.y, d.magnitude / ls.z);
+            if (vl) q.GetComponent<Renderer>().sharedMaterial = vl;
+        }
+        var nut = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(nut.GetComponent<Collider>());
+        nut.name = "Moc_Lat"; nut.transform.SetParent(g, true); nut.transform.SetPositionAndRotation(moc, Quaternion.identity);
+        var l2 = nut.transform.lossyScale; nut.transform.localScale = new Vector3(0.03f / l2.x, 0.02f / l2.y, 0.02f / l2.z);
+        if (vl) nut.GetComponent<Renderer>().sharedMaterial = vl;
+    }
+
     // ───── Đêm 3
     IEnumerator MoKienHang()
     {
@@ -351,6 +392,7 @@ public partial class LocCotTruyen
         var chuong = ChuongCong();
         for (int i = 0; i < 2; i++) { AudioSource.PlayClipAtPoint(chuong, NGOAI_CONG + Vector3.forward * 0.8f, 1f); yield return new WaitForSeconds(1.6f); }
         LocTui.Dat("kien_den");
+        TreoGoiLenCong();   // [19/11] người giao treo gói lên cổng (mặt trong) chứ không để dưới nền trong cửa
         if (kienHang) kienHang.gameObject.SetActive(true);
         yield return new WaitForSeconds(1.2f);
         LocTui.Noi("Ai treo cái gì trên cổng kia?");   // [22/11] gói treo trên cánh cổng phải — nói ra để người chơi nhìn ra cổng
@@ -676,7 +718,6 @@ public partial class LocCotTruyen
             ChenHam(LocTui.Co("dan_chen"), false, true);
             if (LocMa.I && LocMa.I.chenVo) AudioSource.PlayClipAtPoint(LocMa.I.chenVo, b.center, 1f);
             yield return new WaitForSeconds(2.4f);
-            if (hu) yield return ChoHuTrong(hu, den);   // [02/11] walkthrough Bad (c): khung hầm, chỗ cái hũ trống, vòng bụi tròn
             yield return Den(0, 1, 0.8f);
             Destroy(den.gameObject);
         }
@@ -741,26 +782,6 @@ public partial class LocCotTruyen
         if (vlKhoiGoc) { r.sharedMaterial = vlKhoiGoc; var mpb = new MaterialPropertyBlock(); mpb.SetColor("_BaseColor", mau); r.SetPropertyBlock(mpb); }
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return g;
-    }
-
-    // Bad (c): dưới gầm bàn thờ hầm, chỗ cái hũ để mười ba năm giờ trống — một vòng sạch giữa lớp bụi
-    IEnumerator ChoHuTrong(LocHuCot hu, Light den)
-    {
-        var goc = hu.than ? hu.than : hu.transform;
-        var b = BaoV(goc);
-        float R = Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z), 0.08f, 0.3f), san = b.min.y;
-        var cha = new GameObject("Ket_ChoHuTrong").transform;
-        var bui = Khoi(cha, "Bui", PrimitiveType.Cylinder, new Vector3(b.center.x, san + 0.002f, b.center.z), new Vector3(R * 2f + 0.26f, 0.001f, R * 2f + 0.26f), new Color(0.42f, 0.39f, 0.34f));
-        var sach = Khoi(cha, "VongSach", PrimitiveType.Cylinder, new Vector3(b.center.x, san + 0.004f, b.center.z), new Vector3(R * 2f, 0.001f, R * 2f), new Color(0.13f, 0.12f, 0.11f));
-        var ra = Vector3.ProjectOnPlane(fp.transform.position - b.center, Vector3.up); ra = ra.sqrMagnitude > 1e-4f ? ra.normalized : Vector3.forward;
-        var mat = b.center + ra * 0.75f + Vector3.up * 0.45f;
-        yield return Den(0, 1, 0.5f);
-        fp.cam.SetPositionAndRotation(mat, Quaternion.LookRotation(new Vector3(b.center.x, san, b.center.z) - mat, Vector3.up));
-        if (den) den.transform.position = b.center + Vector3.up * 0.6f + ra * 0.3f;
-        yield return Den(1, 0, 0.6f);
-        yield return new WaitForSeconds(2.6f);
-        yield return Den(0, 1, 0.6f);
-        Destroy(cha.gameObject);
     }
 
     // "bốn năm sau": buổi sáng dưới hầm, tay Khôi rót nước vào cái chén thứ tư — vết nứt trên chén đã dài thêm
@@ -872,10 +893,12 @@ public partial class LocCotTruyen
     }
 
     // tìm cả vật đang ẩn (nhóm Dem2/Dem3 tắt lúc vào scene); cha: bắt buộc tên cha trực tiếp
-    static Transform TimV(string ten, string cha = null)
+    static Transform TimV(string ten, string cha = null, int chiDem = 0)
     {
         foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (t.name == ten && (cha == null || (t.parent && t.parent.name == cha))) return t;
+        // [09/12] mỗi đêm một scene: đồ riêng của Đêm 3 (gói hàng, lời nhắn của mẹ) không có trong scene Đêm 1 / 2 — không báo nhầm
+        if (chiDem > 0 && !UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.EndsWith("Dem" + chiDem)) return null;
         Debug.LogWarning("[LOC] V34 không thấy " + ten + " — dựng lại nhà (LocHouseBuilder_V35)");
         return null;
     }

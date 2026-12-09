@@ -185,7 +185,15 @@ public class LocFirstPerson : MonoBehaviour
         bool chamDat = cc.isGrounded;
         if (chamDat && !chamDatTruoc && vyTruoc < -2f) dipV -= Mathf.Clamp(-vyTruoc * 0.09f, 0f, 0.5f);   // tiếp đất: đầu nhún xuống rồi bật lại
         chamDatTruoc = chamDat;
-        dipV += (-dip * 160f - dipV * 18f) * Time.deltaTime; dip += dipV * Time.deltaTime;   // lò xo tắt dần
+        // lò xo tắt dần. [09/12] chia bước nhỏ ≤ 1/120 s: một khung dài (nạp scene, khựng GC — Time.deltaTime tới 0,33 s) làm
+        //  phép tính cũ phân kỳ → mắt bay đi hàng nghìn mét (Tự kiểm gameplay: "ngồi: mắt hạ xuống 14237 m"). Kẹp thêm cho chắc.
+        for (float con = Mathf.Min(Time.deltaTime, 0.1f); con > 1e-6f; )
+        {
+            float h = Mathf.Min(con, 1f / 120f); con -= h;
+            dipV += (-dip * 160f - dipV * 18f) * h; dip += dipV * h;
+        }
+        if (float.IsNaN(dip) || float.IsNaN(dipV)) dip = dipV = 0;
+        dip = Mathf.Clamp(dip, -0.25f, 0.1f); dipV = Mathf.Clamp(dipV, -5f, 5f);
 
         // lắc: pha chạy theo quãng đường thật đi được (đâm tường thì không lắc), ~1,9 bước/giây khi đi thường
         float v = new Vector2(cc.velocity.x, cc.velocity.z).magnitude;
@@ -267,6 +275,7 @@ public class LocFirstPerson : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (Event.current.type == EventType.Repaint) VHS();
         if (den > 0) { GUI.color = new Color(0, 0, 0, den); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
         float k = Screen.height / 1080f;   // [22/10] chữ co theo màn hình, font Noto Serif của menu

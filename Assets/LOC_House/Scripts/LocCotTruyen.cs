@@ -26,7 +26,7 @@ public partial class LocCotTruyen : MonoBehaviour   // [27/10] phần v3.3 còn 
 
     static readonly string[] tenCong = { "CanhCong_Trai (mở)", "CanhCong_Phai (mở)", "CuaNgachCong (mở)" };
     [Header("v3.3")]
-    public float phutMoiTieng = 6f;          // Đêm 3: đồng hồ quả lắc gõ thêm một giờ sau chừng này phút chơi (TL-24, chốt sau chơi thử)
+    public float phutMoiTieng = 6.35f;          // Đêm 3: đồng hồ quả lắc gõ thêm một giờ sau chừng này phút chơi (TL-24, chốt sau chơi thử)
     public int gioBatDau = 9, gioHet = 12;   // gõ đủ 12 tiếng = sang mùng một → Bad (a)
     LocFirstPerson fp; LocCongTac ctHam; Transform banThoVong, banThoT3, dienThoai, dongHo, cuaHamT; readonly List<GameObject> linhCuu = new(); readonly List<LocDoor> cong = new();
     AudioSource amReo, amGo; AudioClip cReo, cGo, cRe, cTut; bool dangReo, nhacMay; float tDongHo; int gio;
