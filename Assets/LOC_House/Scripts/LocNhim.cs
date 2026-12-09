@@ -641,6 +641,7 @@ public class LocNhim : MonoBehaviour
             float t0 = Time.time;
             while (!daTham[d] && Time.time - t0 < 60f)
             {
+                NoiChuyen();   // [09/12] từ 19/11 lần thăm bắt đầu bằng [E] Nói chuyện với Nhím, không tự chạy khi vào phòng (bài kiểm cũ chờ mãi → "thăm không kết thúc")
                 if (choThay && !dangThayKhan) { Chup($"d{d}_truocThay"); ThayKhan(); yield return new WaitForSeconds(1.0f); Chup($"d{d}_dangThay"); }
                 if ((int)((Time.time - t0) * 1.0f) % 3 == 0) Chup($"d{d}_tham");
                 yield return new WaitForSeconds(1f);
