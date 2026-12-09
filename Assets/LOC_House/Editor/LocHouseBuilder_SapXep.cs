@@ -6,7 +6,7 @@ using UnityEngine;
 //  · móc khăn treo tường (bản .glb cũ chỉ là ba tấm phẳng) · phòng Nhím: rổ đồ chơi, kệ sách treo tường
 public static partial class LocHouseBuilder
 {
-    static readonly System.Random rSon = new(404);
+    static System.Random rSon = new(404);   // [09/12] tạo lại đầu mỗi lần dựng (Build)
     static float RS(float a, float b) => a + (float)rSon.NextDouble() * (b - a);
     static readonly string[][] SonNhan = { new[] { "#3E7A4A", "#F2F0E6" }, new[] { "#2E5A9A", "#F2C94C" }, new[] { "#B8453A", "#F2F0E6" }, new[] { "#D9A23A", "#2A2A2A" } };
     static readonly string[] SonVet = { "#E8E2D0", "#C9A25E", "#6F8A5E", "#9FB7C9", "#D98E6A" };

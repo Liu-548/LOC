@@ -429,8 +429,10 @@ public static partial class LocHouseBuilder
             da.Add(m); var ten = new string(m.name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' ? ch : '_').ToArray());
             AssetDatabase.CreateAsset(m, $"{D}/{n++:0000}_{(ten.Length > 40 ? ten.Substring(0, 40) : ten)}.asset"); dinh += m.vertexCount;
         }
-        foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ghi(mf.sharedMesh);
-        foreach (var mc in Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ghi(mc.sharedMesh);
+        // [09/12] duyệt theo thứ tự cây (trước: thứ tự FindObjectsByType không cố định → số thứ tự/tên file lưới đổi mỗi lần dựng)
+        var cay = DuongDanCanh().Values.ToList();
+        foreach (var t in cay) foreach (var mf in t.GetComponents<MeshFilter>()) Ghi(mf.sharedMesh);
+        foreach (var t in cay) foreach (var mc in t.GetComponents<MeshCollider>()) Ghi(mc.sharedMesh);
         AssetDatabase.SaveAssets();
         Debug.Log($"[LOC] ghi {n} lưới ({dinh} đỉnh) ra {D}");
         System.IO.File.AppendAllText("Assets/LOC_House/BaoCao_Sua0111.txt", $"lưới ra file: {n} lưới, {dinh} đỉnh → {D}\n");

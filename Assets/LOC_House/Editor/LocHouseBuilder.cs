@@ -78,6 +78,7 @@ public static partial class LocHouseBuilder
                 System.IO.File.Copy(CanhDem(d), $"LOC_Backup/LOC_NhaLoc_Dem{d}_{System.DateTime.Now:yyyyMMdd_HHmmss}.unity", true);
             }
         index = null; found.Clear(); missing.Clear(); placeholders.Clear(); mats.Clear(); boxObjs.Clear();
+        rng = new System.Random(2002); rSon = new System.Random(404); cumN = 0;   // [09/12] cùng code → cùng nhà ở mọi lần dựng
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -106,28 +107,35 @@ public static partial class LocHouseBuilder
         FixZFight();
         Moc("FixZFight");
         var pre = root.GetComponentsInChildren<LocProp>(true).ToDictionary(x => x, x => x.transform.position);
-        var audit = LocSceneAudit.Run();          // chạy khi Đêm 2/3 còn bật để rà cả ba đêm
-        System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_RaSoat.txt", audit);
-        Moc("rà soát vật thể (LocSceneAudit)");
+        // [09/12] ① rà soát (chạy khi Đêm 2/3 còn bật để rà cả ba đêm) + hầm sạch: áp kết quả kiểm thử ghi sẵn, chỉ chạy thật khi chưa có/không khớp
+        string audit = null, hamLog = null;
+        System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_KetQuaKiemThu.txt", $"KẾT QUẢ KIỂM THỬ — Dựng nhà {System.DateTime.Now:dd/MM/yyyy HH:mm}\n");
+        BuocKiemThu("RaSoat_VatThe", "① rà soát vật thể (LocSceneAudit) + hầm sạch (HamSach): toạ độ sau khi kéo khỏi tường, thả chạm mặt đỡ, gỡ chồng lấn",
+            false, () => { audit = LocSceneAudit.Run(); hamLog = HamSach(); });
+        if (audit == null) LocSceneAudit.ThemVaChamDoSan();   // bước rà soát cũng gắn va chạm cho đồ đứng sàn → không chạy rà soát thì vẫn gắn
+        if (audit != null) System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_RaSoat.txt", audit);
+        Moc(audit != null ? "rà soát vật thể (LocSceneAudit) — CHẠY KIỂM THỬ" : "rà soát vật thể — áp kết quả ghi sẵn");
         // món bị rà soát dời xa vị trí đặt ban đầu (>25 cm) → thường là toạ độ đặt chưa hợp lý
         var moved = pre.Where(kv => kv.Key && (kv.Key.transform.position - kv.Value).magnitude > 0.25f)
                        .OrderByDescending(kv => (kv.Key.transform.position - kv.Value).magnitude)
                        .Select(kv => $"{(kv.Key.transform.position - kv.Value).magnitude:0.00} m  {kv.Key.name}  ({kv.Value.x:0.00},{kv.Value.y:0.00},{kv.Value.z:0.00}) → ({kv.Key.transform.position.x:0.00},{kv.Key.transform.position.y:0.00},{kv.Key.transform.position.z:0.00})  [{kv.Key.transform.parent?.name}]");
         System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_ViTriBiDoi.txt", "MÓN BỊ RÀ SOÁT DỜI > 25 CM SO VỚI TOẠ ĐỘ ĐẶT\n" + string.Join("\n", moved));
-        var hamLog = HamSach();   // [29/9 tối] hầm chỉ giữ đồ thiết kế gốc
+        // [29/9 tối] hầm chỉ giữ đồ thiết kế gốc — HamSach đã chạy cùng bước ① ở trên (hamLog null = áp kết quả ghi sẵn)
         PhongKhoiBoKhong();   // [21/10] bụi, ố vàng, mạng nhện — sau rà soát để bụi nằm đúng mặt đồ đã thả
-        System.IO.File.AppendAllText("Assets/LOC_House/BaoCao_ViTriBiDoi.txt", "\n\nĐỒ LỌT VÀO HẦM ĐÃ NHẤC RA (hầm chỉ giữ đồ thiết kế gốc):\n" + (hamLog.Length > 0 ? hamLog : "  (không có)\n"));
+        System.IO.File.AppendAllText("Assets/LOC_House/BaoCao_ViTriBiDoi.txt", "\n\nĐỒ LỌT VÀO HẦM ĐÃ NHẤC RA (hầm chỉ giữ đồ thiết kế gốc):\n" + (hamLog == null ? "  (áp kết quả kiểm thử ghi sẵn)\n" : hamLog.Length > 0 ? hamLog : "  (không có)\n"));
 
-        System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_LanCan.txt", LanCanRaSoat());   // [30/9] lan can nào cắm vào kết cấu
+        if (audit != null) System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_LanCan.txt", LanCanRaSoat());   // [30/9] lan can nào cắm vào kết cấu — chỉ báo cáo, chỉ chạy cùng lượt kiểm thử
         Moc("hầm sạch + bụi phòng Khôi + lan can");
         Sua0111();   // [1/11] sửa theo kiểm thử Major.docx + chơi tay 01/11 (LocHouseBuilder_Sua0111)
         Sua0211();   // [2/11] sửa theo khu: bàn thờ vong, bếp, nồi to, chén vỡ hầm (LocHouseBuilder_Sua0211)
         Sua0812();   // [08/12] ánh hắt ở két sắt, tủ hồ sơ, cửa sắt giếng trời, công tắc hầm (LocHouseBuilder_Sua0812)
         Moc("Sua0111 + Sua0211");
-        LocNhayCua.Sua();   // [1/10] mặt đồng phẳng chồng nhau (cả nhà + từng cửa ở tư thế còn lại) → đẩy bên nhỏ ra trước 0,8 mm
+        // [1/10] mặt đồng phẳng chồng nhau (cả nhà + từng cửa ở tư thế còn lại) → đẩy bên nhỏ ra trước 0,8 mm
+        // [09/12] ③ áp kết quả sửa nháy ghi sẵn (dời vật + sửa lưới); chỉ chạy LocNhayCua.Sua (~100 s) khi chưa có/không khớp
+        BuocKiemThu("SuaNhay", "③ sửa nháy mặt đồng phẳng (LocNhayCua.Sua): vật dời 0,8 mm, đỉnh lưới dời, tam giác trùng xoá", true, LocNhayCua.Sua);
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
             if (t.name is "Dem2" or "Dem3") t.gameObject.SetActive(false);
-        Moc("LocNhayCua (mặt chồng)");
+        Moc("sửa nháy (LocNhayCua hoặc kết quả ghi sẵn)");
         Ma();   // [3/10 v3.1] con ma lấp ló + chế độ tức giận (LocHouseBuilder_Ma)
         Nhim();   // [5/10] em gái Nhím: model + thoại + cơ chế (LocHouseBuilder_Nhim)
         Di();     // [21/10] người dì (người họ hàng Đêm 1): model low-poly + đi ra cổng (LocHouseBuilder_Di)
@@ -257,7 +265,7 @@ public static partial class LocHouseBuilder
     const float W = 7.6f;
     // [2/10] NÂNG NHÀ +0,2 m mỗi tầng (hầm giữ nguyên): trần T1 3,40 · mặt sàn T2 +3,60 · trần T2 +6,80 · mặt sàn T3 +7,00 · trần T3 +10,20 · mặt mái +10,40. Sàn dày 0,20.
     const float C1 = 3.4f, Y2 = 3.6f, C2 = 6.8f, Y3 = 7.0f, C3 = 10.2f, YM = 10.4f;
-    static readonly System.Random rng = new(2002);
+    static System.Random rng = new(2002);   // [09/12] tạo lại đầu mỗi lần dựng (Build) — trước đây dùng tiếp dãy của lần dựng trước → đồ đặt ngẫu nhiên đổi chỗ giữa các lần dựng
     static float J(float a) => (float)(rng.NextDouble() * 2 - 1) * a;
 
     // ═════════════════════════ MÔI TRƯỜNG

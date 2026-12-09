@@ -15,6 +15,20 @@ public static class LocSceneAudit
     const string ReportPath = "Assets/LOC_House/BaoCao_RaSoat.txt";
     const float Eps = 0.004f, MaxWallPush = 0.4f, MaxOverlapPush = 0.6f;
 
+    // [09/12] phần gắn va chạm của Run() (giữ MeshCollider cho đồ đứng sàn), dùng khi Dựng nhà áp kết quả rà soát ghi sẵn thay vì chạy Run()
+    public static void ThemVaChamDoSan()
+    {
+        foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (!mf.sharedMesh || mf.GetComponent<Collider>()) continue;
+            var r = mf.GetComponent<Renderer>();
+            if (!r || !r.enabled) continue;
+            var lp = mf.GetComponentInParent<LocProp>();
+            if (lp == null || lp.kieu != LocProp.Kieu.San) continue;
+            mf.gameObject.AddComponent<MeshCollider>();
+        }
+    }
+
     public static string Run()
     {
         var sb = new StringBuilder();
@@ -164,20 +178,20 @@ public static class LocSceneAudit
         var b = WB(g);
         var self = new HashSet<Collider>(g.GetComponentsInChildren<Collider>(true));
         float lift = Mathf.Clamp(b.size.y * 0.5f, 0.05f, 0.3f);
-        float top = float.NegativeInfinity; int hitN = 0; float centre = float.NegativeInfinity;
+        float top = float.NegativeInfinity; int hitN = 0; float centre = float.NegativeInfinity; string matTam = null, matCao = null;
         foreach (var (sx, sz) in new[] { (0f, 0f), (-.35f, -.35f), (.35f, -.35f), (-.35f, .35f), (.35f, .35f) })
         {
             var o = new Vector3(b.center.x + sx * b.size.x, b.min.y + lift, b.center.z + sz * b.size.z);
-            float best = float.NegativeInfinity;
+            float best = float.NegativeInfinity; string bestTen = null;
             foreach (var h in Physics.RaycastAll(o, Vector3.down, lift + 3f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (self.Contains(h.collider) || h.collider is CharacterController) continue;
                 var lp = h.collider.GetComponentInParent<LocProp>();
                 if (lp && lp.kieu == LocProp.Kieu.Cua) continue;          // cánh cửa không làm mặt đỡ
                 if (lp && !SameVariant(p, lp)) continue;                   // [29/10] đồ Đêm 2 không đậu lên ghế/bàn của Đêm 1 (lúc rà các đêm cùng bật)
-                if (h.point.y > best) best = h.point.y;
+                if (h.point.y > best) { best = h.point.y; bestTen = TenMat(h.collider); }
             }
-            if (best > float.NegativeInfinity) { hitN++; top = Mathf.Max(top, best); if (sx == 0 && sz == 0) centre = best; }
+            if (best > float.NegativeInfinity) { hitN++; if (best > top) matCao = bestTen; top = Mathf.Max(top, best); if (sx == 0 && sz == 0) { centre = best; matTam = bestTen; } }
         }
         // tia ở tâm quyết định (tránh đậu lên lưng ghế/món cao ở mép); chỉ khi tâm chìa ra ngoài mọi mặt đỡ mới lấy mặt cao nhất quanh đó
         if (centre > float.NegativeInfinity) top = centre;
@@ -186,8 +200,15 @@ public static class LocSceneAudit
         if (Mathf.Abs(d) < Eps) return;
         g.transform.position += Vector3.up * d;
         Physics.SyncTransforms();
-        sb.AppendLine($"  {(d < 0 ? "↓ thả" : "↑ nhấc")} {Path(p)}: {Mathf.Abs(d) * 100:0.0} cm");
+        sb.AppendLine($"  {(d < 0 ? "↓ thả" : "↑ nhấc")} {Path(p)}: {Mathf.Abs(d) * 100:0.0} cm → đứng trên {(centre > float.NegativeInfinity ? matTam : matCao)}");
         n++;
+    }
+
+    static string TenMat(Collider c)
+    {
+        var lp = c.GetComponentInParent<LocProp>();
+        var t = lp ? lp.transform : c.transform;
+        return (t.parent ? t.parent.name + "/" : "") + t.name;
     }
 
     static bool SameVariant(LocProp a, LocProp b)
