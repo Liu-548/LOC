@@ -521,7 +521,7 @@ public class LocTuKiemDem : MonoBehaviour
                 kq.thay = PhanThay(mat, b, c);
                 VeKhung(tex, hcn, new Color(1f, 0.85f, 0.1f));
                 kq.anh = $"{i:000}_{Safe(ten)}.jpg";
-                System.IO.File.WriteAllBytes(dir + "RaVat/" + kq.anh, ThuNho(tex, 960).EncodeToJPG(78));
+                var nho = ThuNho(tex, 960); System.IO.File.WriteAllBytes(dir + "RaVat/" + kq.anh, nho.EncodeToJPG(78)); Destroy(nho);   // [09/12] ảnh thu nhỏ trước không xoá → rò bộ nhớ
                 Destroy(tex);
             }
             var khoaChan = ok ? null : CanhKhoaChan();
