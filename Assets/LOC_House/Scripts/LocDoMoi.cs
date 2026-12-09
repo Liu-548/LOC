@@ -295,6 +295,11 @@ public class LocDoMoi : MonoBehaviour
             foreach (var b in NOI_THAT)
             {
                 if (!(b.tienTo ? t.name.StartsWith(b.ten) : TenKhop(t.name, b.ten)) || !hq.TryGetValue(b.hq, out var h)) continue;
+                // [09/12] chỉ thay ở món ngoài cùng: file GheDau_Go.glb có nút con cũng tên "GheDau_Go" (mặt ghế) → trước đây đo nhầm
+                //  riêng mặt ghế (tỉ lệ cao 0,08) và báo "hộp bao lệch" dù món ngoài vẫn được thay đúng
+                bool conCuaMon = false;
+                for (var u = t.parent; u && !conCuaMon; u = u.parent) conCuaMon = b.tienTo ? u.name.StartsWith(b.ten) : TenKhop(u.name, b.ten);
+                if (conCuaMon) continue;
                 var an = new List<Renderer>();
                 foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
                 {

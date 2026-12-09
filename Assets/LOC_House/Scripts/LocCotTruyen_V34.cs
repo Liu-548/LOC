@@ -117,7 +117,7 @@ public partial class LocCotTruyen
         });
 
         // ── Đêm 3: gói hàng giấy dầu ngay trong cửa chính
-        var goi = TimV("VT_GoiHang");
+        var goi = TimV("VT_GoiHang", null, 3);
         if (goi)
         {
             kienHang = goi.gameObject.AddComponent<LocVatTam>();
@@ -137,7 +137,7 @@ public partial class LocCotTruyen
         vpGiayNiem = MonAn(cha, "giay_niem", "tờ niêm", "Tờ giấy vàng, chữ son, dán lên miệng hũ.", 3, null);
 
         // ── Đêm 3: lời nhắn của mẹ trên bàn trang điểm phòng bố mẹ
-        var loiNhan = TimV("LoiNhanMe_Giay");
+        var loiNhan = TimV("LoiNhanMe_Giay", null, 3);
         if (loiNhan)
             vpLoiNhanMe = Mon(loiNhan.gameObject, "loi_nhan_me", "lời nhắn của mẹ", LocVatPham.Kieu.Doc, "Mảnh giấy xé từ tờ lịch, nét chữ của mẹ.", 3,
                     new[] { "Chữ mẹ." }, new[]
@@ -939,10 +939,12 @@ public partial class LocCotTruyen
     }
 
     // tìm cả vật đang ẩn (nhóm Dem2/Dem3 tắt lúc vào scene); cha: bắt buộc tên cha trực tiếp
-    static Transform TimV(string ten, string cha = null)
+    static Transform TimV(string ten, string cha = null, int chiDem = 0)
     {
         foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (t.name == ten && (cha == null || (t.parent && t.parent.name == cha))) return t;
+        // [09/12] mỗi đêm một scene: đồ riêng của Đêm 3 (gói hàng, lời nhắn của mẹ) không có trong scene Đêm 1 / 2 — không báo nhầm
+        if (chiDem > 0 && !UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.EndsWith("Dem" + chiDem)) return null;
         Debug.LogWarning("[LOC] V34 không thấy " + ten + " — dựng lại nhà (LocHouseBuilder_V35)");
         return null;
     }
