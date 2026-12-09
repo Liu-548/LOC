@@ -39,6 +39,7 @@ public class LocThongBao : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (!dang || Event.current.type != EventType.Repaint) return;
         GUI.depth = -50;   // trên lớp đen của LocFirstPerson, dưới menu (−100)
         float W = Screen.width, H = Screen.height, k = H / 1080f;

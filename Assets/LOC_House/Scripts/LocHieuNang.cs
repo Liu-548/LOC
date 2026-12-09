@@ -157,6 +157,7 @@ public class LocHieuNangHUD : MonoBehaviour
     public string chu = "";
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (string.IsNullOrEmpty(chu)) return;
         float k = Mathf.Max(1f, Screen.height / 1080f);
         var st = LocKieuChu.Lay("hieunang.hud", null, Mathf.RoundToInt(15 * k), FontStyle.Normal, TextAnchor.LowerLeft, new Color(0.72f, 1f, 0.72f, 0.95f));
@@ -169,6 +170,15 @@ public class LocHieuNangHUD : MonoBehaviour
 public static class LocKieuChu
 {
     static readonly Dictionary<string, GUIStyle> kho = new Dictionary<string, GUIStyle>();
+
+    // [09/12] MỘT PHÔNG CHỮ CHO CẢ GAME: Noto Serif (đã dùng cho menu + phụ đề) làm phông mặc định của GUI.skin →
+    //  túi đồ, gợi ý, két, mini game, bảng nhiệm vụ, thông báo… (kiểu chữ để font = null) đều theo cùng một phông.
+    //  Gọi đầu mỗi OnGUI. Ký tự Noto Serif không có (← ↑ → ↓ ▶ ≥ ─) tự lấy từ Arial của máy (fontNames trong .meta).
+    public static void Skin()
+    {
+        var f = LocMenu.FontChu(0);
+        if (f && GUI.skin.font != f) GUI.skin.font = f;
+    }
     public static GUIStyle Lay(string khoa, Font font, int co, FontStyle kieu, TextAnchor can, Color mau)
     {
         if (!kho.TryGetValue(khoa, out var st) || st == null) { st = new GUIStyle(GUI.skin.label); kho[khoa] = st; }

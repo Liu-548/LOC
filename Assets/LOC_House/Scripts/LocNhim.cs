@@ -586,6 +586,7 @@ public class LocNhim : MonoBehaviour
     void Bao(string s) { dbg = s; dbgHet = Time.time + 3f; }
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (!hienDebug || LocMenu.DangChe) return;
         var st = new GUIStyle(GUI.skin.label) { fontSize = 13 }; st.normal.textColor = new Color(1, 1, 1, 0.55f);
         int d = Mathf.Clamp(LocMa.dem, 1, 3);

@@ -88,6 +88,7 @@ public abstract class LocMiniGame : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (hienTai != this) return;
         var m0 = GUI.matrix;
         float s = Mathf.Clamp(Mathf.Min(Screen.width / 760f, Screen.height / 640f), 0.6f, 1.3f);

@@ -1281,6 +1281,7 @@ public class LocMa : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (!hienDebug || LocMenu.DangChe) return;
         var st = new GUIStyle(GUI.skin.label) { fontSize = 13 }; st.normal.textColor = new Color(1, 1, 1, 0.55f);
         string s = $"[thử] Đêm {dem} · {(maTucGian ? "tức giận" : "bình thường")} · F1-F3 đêm · F4 tức giận · F5 ló · F6 tắt đèn · Shift+1 sau lưng · Shift+2 bám trần · Shift+3 tưởng an toàn · Shift+4 ma tắt radio · Shift+5 ma bật radio";

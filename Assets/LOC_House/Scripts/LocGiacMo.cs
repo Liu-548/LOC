@@ -1192,6 +1192,7 @@ public class LocGiacMo : MonoBehaviour
     static Texture2D texVien;
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         GUI.depth = 1;   // vẽ dưới lớp của LocFirstPerson: phụ đề nằm trên viền tối, màn đen phủ lên dấu "!"
         if (!dangMo || Event.current.type != EventType.Repaint || LocMenu.DangChe) return;
         float W = Screen.width, Hh = Screen.height, k = Hh / 1080f;

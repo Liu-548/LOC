@@ -10,6 +10,7 @@ TrueTypeFontImporter:
   includeFontData: 1
   fontNames:
   - Noto Serif
+  - Arial
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

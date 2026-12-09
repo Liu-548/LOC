@@ -24,6 +24,7 @@ public class LocTuKiemGamePlay : MonoBehaviour
     int soMuc; string cuoi = "đang khởi động…"; static bool dangChup;   // ẩn dòng tiến độ lúc chụp ảnh kiểm tra
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (dangChup) return;
         GUI.color = new Color(0, 0, 0, 0.6f); GUI.DrawTexture(new Rect(8, 8, 620, 46), Texture2D.whiteTexture); GUI.color = Color.white;
         GUI.Label(new Rect(16, 10, 610, 22), $"TỰ KIỂM GAMEPLAY đang chạy (máy tự chơi, đừng bấm gì) · {soMuc} mục · {loi} lỗi");

@@ -215,6 +215,7 @@ public class LocTui : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (che == Che.Dong && !HienThanh) return;
         KhoiStyle();
         float k = Screen.height / 1080f; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));   // chữ cùng cỡ ở mọi độ phân giải (thiết kế ở 1080p)

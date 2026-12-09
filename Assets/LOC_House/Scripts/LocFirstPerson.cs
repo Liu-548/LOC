@@ -243,6 +243,7 @@ public class LocFirstPerson : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (Event.current.type == EventType.Repaint) VHS();
         if (den > 0) { GUI.color = new Color(0, 0, 0, den); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = Color.white; }
         float k = Screen.height / 1080f;   // [22/10] chữ co theo màn hình, font Noto Serif của menu

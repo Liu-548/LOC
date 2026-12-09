@@ -258,7 +258,7 @@ public partial class LocCotTruyen
     }
 
     // [19/11] bỏ bảng nhiệm vụ góc trên trái — chỉ còn lời Khôi tự nói + nút [H] Gợi ý
-    void OnGUI() => VeNutH();
+    void OnGUI() { LocKieuChu.Skin(); VeNutH(); }
 
     // ═════ [19/11] NÚT [H] GỢI Ý — hiện khi 60 s (chỉ tính lúc tự do đi lại) không xong được việc nào trong bảng / mini game nào.
     //  Bấm H → Khôi nói câu gợi ý bậc tiếp theo của việc đang mở có ưu tiên cao nhất (việc làm tự do vẫn có thứ tự ưu tiên trong bảng).

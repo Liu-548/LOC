@@ -392,6 +392,7 @@ public class LocXeBuyt : MonoBehaviour
 
     void OnGUI()
     {
+        LocKieuChu.Skin();   // [09/12] một phông cho cả game
         if (!dangChay || LocMenu.DangChe || boQua) return;
         float k = Screen.height / 1080f;
         var st = LocKieuChu.Lay("xb.boQua", LocMenu.FontChu(1), Mathf.RoundToInt(19 * k), GUI.skin.label.fontStyle, TextAnchor.LowerRight, new Color(0.75f, 0.72f, 0.66f, 0.38f + 0.5f * Mathf.Clamp01(giuSpace / 0.8f)));   // [02/11] dùng lại kiểu chữ, không tạo mới mỗi OnGUI

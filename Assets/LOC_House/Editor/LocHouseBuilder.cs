@@ -500,7 +500,7 @@ public static partial class LocHouseBuilder
 
         // cầu thang chính T1 → T2 sát tường trái: vế 1 làn trong đi vào, vế 2 làn sát tường đi ra
         Flight("Thang_T1_Ve1", 1.0f, 1.9f, 7.6f, +1, 0, 0.18f, 10, 0.25f, Granito);
-        Slab(0, 1.9f, 9.85f, 10.85f, 1.8f, Granito, 0.15f);
+        Slab(0, 1.9f, 9.85f, 10.85f, 1.8f, Granito, 0.22f);   // [09/12] 0,15 → 0,22: đáy chiếu nghỉ (1,65) cao hơn mặt bậc cuối vế 1 (1,62) → hở khe 3 cm, nhìn xuyên gầm
         Flight("Thang_T1_Ve2", 0, 0.9f, 9.85f, -1, 1.8f, 0.18f, 10, 0.25f, Granito);
         WallZ("VachGiuaHaiVe_T1", 0.9f, 1.0f, 7.5f, 9.85f, 0, Y2, Tuong);   // [2/10 tối] kéo tới sát tường phòng khách (z 7,5) — trước đó hở 10 cm ở chân thang   // lên tới sàn T2 — vế 2 leo tới +3,23 nên vách 2,6 để hở mép
         MuiBacVe(1.0f, 1.9f, 7.6f, +1, 0, 0.18f, 10, 0.25f);
@@ -894,7 +894,7 @@ public static partial class LocHouseBuilder
 
         // cầu thang T2 → T3: 18 bậc 0,178, chiếu nghỉ +1,60
         Flight("Thang_T2_Ve1", 1.0f, 1.9f, 7.6f, +1, y, 0.1889f, 9, 0.25f, Granito);
-        Slab(0, 1.9f, 9.6f, 10.8f, y + 1.7f, Granito, 0.15f);
+        Slab(0, 1.9f, 9.6f, 10.8f, y + 1.7f, Granito, 0.22f);   // [09/12] 0,15 → 0,22: đáy chiếu nghỉ (y+1,55) cao hơn mặt bậc cuối vế 1 (y+1,511) → hở khe 4 cm
         Flight("Thang_T2_Ve2", 0, 0.9f, 9.6f, -1, y + 1.7f, 0.1889f, 9, 0.25f, Granito);
         WallZ("VachGiuaHaiVe_T2", 0.9f, 1.0f, 7.6f, 9.6f, y, y + 3.4f, Tuong);   // lên tới sàn T3 (vế 2 leo tới y+3,2)
         MuiBacVe(1.0f, 1.9f, 7.6f, +1, y, 0.1889f, 9, 0.25f);
