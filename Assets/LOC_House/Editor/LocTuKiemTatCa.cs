@@ -16,6 +16,9 @@ public static class LocTuKiemTatCa
         "LOC/Tự kiểm cửa (Play)",
         "LOC/Tự kiểm con ma (Play + chụp)",
         "LOC/Tự kiểm Nhím (Play + chụp)",
+        "LOC/Tự kiểm Đêm 1 (Play)",   // [09/12] 3 bài chơi trọn từng đêm (thêm 19/11) trước chưa có trong chuỗi
+        "LOC/Tự kiểm Đêm 2 (Play)",
+        "LOC/Tự kiểm Đêm 3 (Play)",
     };
     static double cho;
 
