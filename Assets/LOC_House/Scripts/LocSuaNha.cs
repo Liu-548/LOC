@@ -28,6 +28,41 @@ public static class LocSuaNha
         try { TachHangCanh(sc); } catch (System.Exception e) { Debug.LogException(e); }
         try { VaiQuanTaiB(sc); } catch (System.Exception e) { Debug.LogException(e); }
         try { AnhThoThuong(sc); } catch (System.Exception e) { Debug.LogException(e); }
+        try { LanCanVe2T3(sc); } catch (System.Exception e) { Debug.LogException(e); }
+    }
+
+    // ───────── 6. [10/12 chơi thử] lan can vế 2 cầu thang lên T3 (cùng số đo LocHouseBuilder.Tang3) — chép thanh / song / tay vịn của
+    //  lan can đầu thang T3 có sẵn nên cùng vật liệu, cùng kiểu. Scene dựng lại đã có "LanCan_Ve2_T3" thì bỏ qua.
+    static void LanCanVe2T3(Scene sc)
+    {
+        Transform mau = null;
+        foreach (var g in sc.GetRootGameObjects()) { foreach (var t in g.GetComponentsInChildren<Transform>(true)) if (t.name == "LanCan_DauThang_T3") { mau = t; break; } if (mau) break; }
+        if (!mau || !mau.parent || mau.parent.Find("LanCan_Ve2_T3")) return;
+        Transform song = mau.Find("Song"), duoi = mau.Find("ThanhDuoi"), tren = mau.Find("ThanhTren"), vin = mau.Find("TayVin"), vc = mau.Find("Collider");
+        if (!song || !duoi || !tren || !vin || !vc) return;
+        const float h = 0.9f;
+        var lech = vc.position - new Vector3(1.44f, 7.0f + h / 2, 7.6f);   // nhà không ở gốc toạ độ thì dời theo
+        Vector3 a = new Vector3(0.95f, 3.6f + 2.295f, 8.9f) + lech, b = new Vector3(0.95f, 7.0f, 7.6f) + lech;
+        var grp = new GameObject("LanCan_Ve2_T3").transform; grp.SetParent(mau.parent, true);
+        var phang = new Vector3(b.x - a.x, 0, b.z - a.z);
+        int k = Mathf.Max(2, Mathf.CeilToInt(phang.magnitude / 0.11f));
+        for (int i = 0; i <= k; i++)
+        {
+            var s = Object.Instantiate(song.gameObject, grp).transform; s.name = "Song";
+            s.SetPositionAndRotation(Vector3.Lerp(a, b, (float)i / k) + Vector3.up * (0.08f + (h - 0.13f) / 2), Quaternion.identity);
+            s.localScale = new Vector3(0.014f, h - 0.13f, 0.014f);
+        }
+        void Thanh(Transform m, float dy, float w, float th)
+        {
+            var g = Object.Instantiate(m.gameObject, grp).transform; g.name = m.name;
+            var pa = a + Vector3.up * dy; var pb = b + Vector3.up * dy;
+            g.SetPositionAndRotation((pa + pb) / 2, Quaternion.LookRotation(pb - pa));
+            g.localScale = new Vector3(w, th, Vector3.Distance(pa, pb));
+        }
+        Thanh(duoi, 0.08f, 0.02f, 0.02f); Thanh(tren, h - 0.05f, 0.03f, 0.014f); Thanh(vin, h - 0.025f, 0.06f, 0.05f);
+        var col = new GameObject("Collider").transform; col.SetParent(grp, false);
+        var dv = b - a; col.rotation = Quaternion.LookRotation(dv); col.position = (a + b) / 2 + col.up * (h / 2);
+        col.gameObject.AddComponent<BoxCollider>().size = new Vector3(0.08f, h, dv.magnitude);
     }
 
     // ───────── 5. [03/11 chiều] ảnh thờ chế độ thường
