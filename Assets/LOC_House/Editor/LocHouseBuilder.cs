@@ -766,7 +766,10 @@ public static partial class LocHouseBuilder
         Box("Ranh_Vien_Truoc", 0.05f, W - 0.05f, -0.05f, -0.043f, 18.85f, 18.88f, Sat, false);
         Box("Ranh_Vien_Sau", 0.05f, W - 0.05f, -0.05f, -0.043f, 19.02f, 19.05f, Sat, false);
         for (float rx = 0.1f; rx < W - 0.1f; rx += 0.22f) Box("Ranh_Thanh", rx, rx + 0.03f, -0.05f, -0.043f, 18.88f, 19.02f, Sat, false);
-        L("GiengTroi", 0.2f, 2.6f, 17.8f, "#FFE9B8", 5, 0.5f);
+        // [10/12] đèn tuýp giếng trời lên tường sau (KhoiSau_Truoc, đoạn x 2,2–3,7 giữa hai ô cửa sau), nhìn chéo về cửa sắt xuống hầm:
+        //  trước gắn cùng bức tường với cửa (cách 0,7 m) nên chỉ lướt sát mặt cửa → cửa đen. Giờ rọi gần thẳng mặt cửa (~23°); cửa mở thì
+        //  tia tới công tắc đầu thang hầm (x −1,5 · z 18,1) lọt ô cửa (z 17,7–18,5) ở z ≈ 18,36, cao ≈ 1,63 m. DenGanTuong gắn máng + ống vào tường gần nhất (+Z).
+        L("GiengTroi", 2.9f, 2.1f, 18.75f, "#FFE9B8", 5, 0.5f);
     }
 
     static void KhoiSau()

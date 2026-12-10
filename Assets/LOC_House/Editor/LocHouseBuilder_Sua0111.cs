@@ -262,10 +262,7 @@ public static partial class LocHouseBuilder
         Day("Quai_A", new Vector3(0.04f, 0.125f, 0), moc + new Vector3(-0.03f, 0, 0), 0.016f, "#DCC890");
         Day("Quai_B", new Vector3(0.08f, 0.125f, 0), moc + new Vector3(0.03f, 0, 0), 0.016f, "#DCC890");
         K("Quai_Moc", moc + new Vector3(0, 0.008f, 0), new Vector3(0.08f, 0.016f, 0.03f), "#DCC890");
-        // đèn hắt rất nhỏ (như ánh đèn trụ cổng) — tắt cùng gói khi đã mở
-        var den = new GameObject("Den_HatGoi").AddComponent<Light>(); den.transform.SetParent(g, false);
-        den.transform.localPosition = new Vector3(0, 0.35f, 0.5f);
-        den.type = LightType.Point; den.color = new Color(1f, 0.82f, 0.6f); den.range = 1.3f; den.intensity = 0.7f; den.shadows = LightShadows.None;
+        // [10/12] bỏ đèn hắt riêng của gói (gói tự sáng, không có đèn nào): sân trước đã có hai đèn rạp tang cách ~2 m
         var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.06f, 0); bc.size = new Vector3(0.42f, 0.44f, 0.22f);
         log.AppendLine($"gói hàng: treo trên cánh cổng phải, mặt trong · tâm ({pos.x:0.00} · {pos.y:0.00} · {pos.z:0.00}) · nhìn vào ({vao.x:0.00}, {vao.z:0.00})" + (canh ? "" : " · KHÔNG thấy cánh cổng, dùng vị trí dự phòng"));
     }

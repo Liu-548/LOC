@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // [19/11] VẬT KHÓ THẤY → ÁNH SÁNG NHẸ KHI LẠI GẦN (theo bài Tự kiểm Đêm 1/2/3 · trang "Vật tương tác cần duyệt" 19/11).
+//  [10/12] CHỈ KHI BẬT CHẾ ĐỘ HƯỚNG DẪN (Cài đặt → Điều khiển, mặc định tắt): chơi thường thì vật tự sáng lên mà không có đèn nào là vô lý.
 //  Mỗi vật trong danh sách có một đèn điểm nhỏ, ấm, không đổ bóng, chỉ sáng dần lên khi:
 //   · người chơi trong tầm (mặc định 3,5 m), không đang mất điện, không đang bị khoá điều khiển (cảnh phim / hội thoại),
 //   · vật đang làm được (gợi ý E không rỗng, đã tới đêm của nó),
@@ -94,6 +95,7 @@ public class LocNoiBat : MonoBehaviour
 
     bool Muon()
     {
+        if (!LocMenu.HuongDan) return false;   // [10/12] chơi thường: không có vật nào tự sáng lên (không thấy nguồn sáng) — chỉ là trợ giúp khi bật Chế độ hướng dẫn
         if (LocMa.MatDien || LocFirstPerson.khoa) return false;
         if (!cam)
         {
