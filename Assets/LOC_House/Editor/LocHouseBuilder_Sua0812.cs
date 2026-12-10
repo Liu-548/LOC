@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -25,6 +25,15 @@ public static partial class LocHouseBuilder
         //  Giờ chỉ dùng đèn có thật: két sắt ← đèn ốp trần phòng bố mẹ (mạnh hơn, tầm xa hơn); cửa sắt + công tắc hầm ← đèn tuýp giếng trời
         //  dời sang tường sau, đối diện cửa (LocHouseBuilder.Tang1).
         Tang("BoMe_OpTran", 8f, 1.6f);   // két sắt góc cửa sổ, cách đèn ~4,6 m
+        // [10/12 chơi thử, video dì nắm tay] đèn nến điện trên bàn thờ là bóng đỏ tí xíu nhưng đặt 0,8 / 1,8 m → ai đứng cạnh bàn thờ vong
+        //  (dì lúc nắm tay Khôi) bị nhuộm đỏ rực, mạnh gấp ~6 lần đèn tuýp phòng khách. Chỉ giữ quầng đỏ quanh mặt bàn thờ.
+        Tang("NenDien_BanTho", 1.2f, 0.3f);
+        Tang("NenDien_GiaTien", 1.2f, 0.25f);
+        // [10/12 chơi thử, ảnh trần phòng khách] nguồn sáng chùm đèn nằm ngay dưới năm tay đèn → tay đèn đổ năm mảng bóng đen to lên trần.
+        //  Chùm nhiều bóng thật không đổ bóng sắc như vậy → tay chùm đèn không đổ bóng.
+        var chum = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "DenChum_5Tay");
+        if (chum) { foreach (var r in chum.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; log.AppendLine("  DenChum_5Tay: tắt đổ bóng"); }
+        else log.AppendLine("  KHÔNG THẤY DenChum_5Tay");
         System.IO.File.WriteAllText("Assets/LOC_House/BaoCao_Sua0812.txt", log.ToString());
     }
 }

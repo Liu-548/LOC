@@ -1123,6 +1123,9 @@ public static partial class LocHouseBuilder
         WallX("TuongSau_T3", 10.8f, 10.9f, -0.2f, W + 0.2f, y, YM, Tuong);
         WallZ("TuongThang_T3", 1.89f, 2.0f, 7.6f, 10.9f, C2, C3, Tuong);   // [2/10] tường kín hộp thang T3 tới mái (thay lan can sắt dọc ô thang)
         LanCan("LanCan_DauThang_T3", new Vector3(1.0f, y, 7.6f), new Vector3(1.88f, y, 7.6f));
+        // [10/12 chơi thử] "thêm lan can cho tầng 3 nối ra cầu thang": vách giữa hai vế chỉ cao tới mặt sàn T3 → mấy bậc trên của vế 2 hở một bên.
+        //  Lan can theo độ dốc vế 2 trên đỉnh vách (x 0,95), từ chỗ nhô khỏi vách (z 8,9) lên tới đầu lan can sàn T3 (1,0 ; 7,6). LocSuaNha thêm lúc chạy nếu scene chưa có.
+        LanCan("LanCan_Ve2_T3", new Vector3(0.95f, Y2 + 2.295f, 8.9f), new Vector3(0.95f, y, 7.6f));
         Box("Mai_Truoc", -0.2f, W + 0.2f, C3, YM, 3.0f, 7.6f, Tran);
         Box("Mai_Sau", 1.9f, W + 0.2f, C3, YM, 7.6f, 10.9f, Tran);
         Box("Mai_TuongTrai", -0.2f, 0f, C3, YM, 7.6f, 10.9f, Tran);

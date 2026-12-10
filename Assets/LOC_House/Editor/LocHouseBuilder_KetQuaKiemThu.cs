@@ -11,8 +11,8 @@ using UnityEngine;
 //  (thứ tự duyệt vật không cố định) → vài món đổi chỗ, lệch vài mm.
 //  Giờ: lần chạy kiểm thử ghi lại MỌI thay đổi của ①/③ (toạ độ/góc/tỉ lệ cục bộ từng vật, đỉnh lưới dời, tam giác trùng bị xoá)
 //  vào KetQuaKiemThu/*.txt; các lần dựng sau áp thẳng kết quả đó → cả 3 đêm y hệt bản đã kiểm, không lệch giữa các lần dựng.
-//  Tự chạy lại kiểm thử (và ghi kết quả mới) khi: chưa có file, hoặc một vật/lưới trong file không còn khớp trạng thái trước kiểm
-//  (đã sửa code dựng làm đổi vị trí/lưới) — không bao giờ áp kết quả cũ lên nhà đã đổi.
+//  Tự chạy lại kiểm thử (và ghi kết quả mới) khi: chưa có file, dấu vân tay cả cảnh trước bước kiểm khác lúc ghi (thêm/bớt/dời bất kỳ vật nào,
+//  kể cả vật mới — [10/12]), hoặc một vật/lưới trong file không còn khớp — không bao giờ áp kết quả cũ lên nhà đã đổi.
 //  Bắt chạy lại: menu LOC → Dựng nhà LỘC + chạy lại kiểm thử (ghi kết quả mới).
 public static partial class LocHouseBuilder
 {
@@ -63,6 +63,21 @@ public static partial class LocHouseBuilder
     }
     static Dictionary<string, Trs> ChupTrs(Dictionary<string, Transform> d) => d.ToDictionary(kv => kv.Key, kv => LayTrs(kv.Value));
 
+    // [10/12] dấu vân tay cả cảnh trước bước kiểm: mọi đường dẫn + toạ độ/góc/tỉ lệ cục bộ + lưới (tên, số đỉnh) + bật/tắt.
+    //  Kết quả ghi sẵn chỉ áp khi dấu khớp — thêm/bớt/dời bất kỳ vật nào (kể cả vật mới chưa từng được kiểm) là chạy lại kiểm thử.
+    static string DauCanh(Dictionary<string, Transform> d)
+    {
+        ulong h = 1469598103934665603UL;
+        void Them(string s) { foreach (var ch in s) { h ^= ch; h *= 1099511628211UL; } h ^= 0xFF; h *= 1099511628211UL; }
+        foreach (var kv in d)
+        {
+            var t = kv.Value; var mf = t.GetComponent<MeshFilter>(); var m = mf ? mf.sharedMesh : null;
+            Them(kv.Key); Them(STrs(LayTrs(t))); Them(t.gameObject.activeSelf ? "1" : "0");
+            if (m) Them(m.name + ":" + m.vertexCount);
+        }
+        return h.ToString("x16");
+    }
+
     static string S(float f) => f.ToString("R", IC);
     static string STrs(Trs t) => string.Join(" ", new[] { t.p.x, t.p.y, t.p.z, t.r.x, t.r.y, t.r.z, t.r.w, t.s.x, t.s.y, t.s.z }.Select(S));
     static Trs DocTrs(string s)
@@ -85,10 +100,10 @@ public static partial class LocHouseBuilder
     }
 
     // ───── ghi: mọi vật đổi toạ độ/góc/tỉ lệ cục bộ + mọi lưới bị thay trong bước
-    static void GhiKetQua(string ten, string moTa, Dictionary<string, Trs> truoc, Dictionary<string, Mesh> luoiTruoc)
+    static void GhiKetQua(string ten, string moTa, Dictionary<string, Trs> truoc, Dictionary<string, Mesh> luoiTruoc, string dau)
     {
         var dd = DuongDanCanh();
-        var sb = new StringBuilder($"# {moTa}\n# ghi lúc {System.DateTime.Now:dd/MM/yyyy HH:mm:ss} — tự sinh bởi Dựng nhà LỘC (LocHouseBuilder_KetQuaKiemThu.cs), đừng sửa tay\n");
+        var sb = new StringBuilder($"# {moTa}\n# ghi lúc {System.DateTime.Now:dd/MM/yyyy HH:mm:ss} — tự sinh bởi Dựng nhà LỘC (LocHouseBuilder_KetQuaKiemThu.cs), đừng sửa tay\nDAU|{dau}\n");
         int nT = 0, nM = 0, nLech = 0;
         foreach (var kv in dd)
         {
@@ -138,7 +153,7 @@ public static partial class LocHouseBuilder
         if (!System.IO.File.Exists(KqFile(ten))) { Ghi("chưa có kết quả ghi sẵn → chạy kiểm thử"); return false; }
         var dd = DuongDanCanh();
         var trs = new List<(Transform t, Trs sau)>(); var luoi = new List<BanLuoi>();
-        string loi = null;
+        string loi = null, dauCan = DauCanh(dd); bool coDau = false;
         Vector3 V3(string x) { var a = x.Split(' '); return new Vector3(float.Parse(a[0], IC), float.Parse(a[1], IC), float.Parse(a[2], IC)); }
         foreach (var l in System.IO.File.ReadLines(KqFile(ten)))
         {
@@ -147,6 +162,7 @@ public static partial class LocHouseBuilder
             var p = l.Split('|');
             switch (p[0])
             {
+                case "DAU": coDau = true; if (p[1] != dauCan) loi = "nhà đã khác lúc kiểm (code dựng đổi: thêm/bớt/dời vật)"; break;
                 case "T":
                     if (!dd.TryGetValue(p[1], out var t)) { loi = "không thấy vật " + p[1]; break; }
                     if (!GanGiong(LayTrs(t), DocTrs(p[2]))) { loi = "vật đã khác lúc kiểm: " + p[1]; break; }
@@ -160,6 +176,7 @@ public static partial class LocHouseBuilder
                 case "D": luoi[^1].del.Add((int.Parse(p[1], IC), int.Parse(p[2], IC))); break;
             }
         }
+        if (loi == null && !coDau) loi = "file kết quả cũ chưa có dấu vân tay";
         if (loi == null)
             foreach (var b in luoi)
             {
@@ -194,8 +211,8 @@ public static partial class LocHouseBuilder
     {
         if (ApKetQua(ten)) return;
         var dd = DuongDanCanh();
-        var truoc = ChupTrs(dd); var luoiTruoc = coLuoi ? ChupLuoi(dd) : null;
+        var truoc = ChupTrs(dd); var luoiTruoc = coLuoi ? ChupLuoi(dd) : null; var dau = DauCanh(dd);
         chay();
-        GhiKetQua(ten, moTa, truoc, luoiTruoc);
+        GhiKetQua(ten, moTa, truoc, luoiTruoc, dau);
     }
 }

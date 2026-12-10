@@ -80,6 +80,7 @@ public class LocGiacMo : MonoBehaviour
     readonly List<DoVat> doVat = new();
     readonly List<Nem> nem = new();
     readonly List<(Renderer r, float hz, float pha)> chapChon = new();
+    readonly Dictionary<Renderer, Light> denBong = new();   // [09/12 chơi thử] mỗi bóng treo có đèn thật — sáng theo từng bóng, giữa hai bóng tối
     readonly List<(Transform t, float s)> bongLoi = new();
     Transform cuaBanLe, khoaTreo;
     float tNem = 3f, tChase;
@@ -393,6 +394,12 @@ public class LocGiacMo : MonoBehaviour
         var tren = GOC + p + Vector3.up * CAO;
         var day = Khoi(PrimitiveType.Cylinder, tren + Vector3.down * 0.15f, new Vector3(0.008f, 0.15f, 0.008f), vlDay);
         var b = Khoi(PrimitiveType.Sphere, tren + Vector3.down * 0.34f, new Vector3(0.07f, 0.09f, 0.07f), vlBong);
+        if (b)
+        {   // [10/12 chơi thử] "ánh sáng phải sáng tối theo từng bóng đèn, vùng không có bóng thì tối — không phải một vùng sáng chạy theo nhân vật"
+            var l = DenMoi("Den_Bong", 6.5f, 1.7f, new Color(1f, 0.76f, 0.5f));
+            l.transform.position = tren + Vector3.down * 0.45f;
+            denBong[b.GetComponent<Renderer>()] = l;
+        }
         if (b && rd.NextDouble() < 0.25) chapChon.Add((b.GetComponent<Renderer>(), 6f + (float)rd.NextDouble() * 10f, (float)rd.NextDouble() * 10f));
     }
 
@@ -510,8 +517,7 @@ public class LocGiacMo : MonoBehaviour
     {
         amTim = cam.gameObject.AddComponent<AudioSource>();
         amTim.clip = AmTong.Tim(); amTim.loop = true; amTim.spatialBlend = 0f; amTim.volume = 0.2f; amTim.Play();
-        denTruoc = DenMoi("Den_DiTheo", 9f, 1.5f, new Color(1f, 0.78f, 0.52f));
-        denSau = DenMoi("Den_SauLung", 5f, 0.45f, new Color(1f, 0.7f, 0.45f));
+        // [10/12 chơi thử] bỏ hai đèn đi theo người (Den_DiTheo / Den_SauLung) — nay mỗi bóng treo tự sáng (BongDen)
         // bóng đèn đầu hành lang có sáng thật: lúc quay lại, bóng đen đứng ngược sáng trước bức tường cuối
         var dc = DenMoi("Den_DauHanhLang", 7f, 1.1f, new Color(1f, 0.66f, 0.38f));
         dc.transform.position = GOC + Tam(0.4f) + Vector3.up * (CAO - 0.4f);
@@ -733,6 +739,7 @@ public class LocGiacMo : MonoBehaviour
             if (sang && !r.enabled && fp && Time.time - tChapCuoi > 1f && LocNhim.I && LocNhim.I.dienChap && (r.transform.position - fp.transform.position).sqrMagnitude < 36f)
             { tChapCuoi = Time.time; AudioSource.PlayClipAtPoint(LocNhim.I.dienChap, r.transform.position, 0.25f); }
             r.enabled = sang;
+            if (denBong.TryGetValue(r, out var l) && l) l.enabled = sang;   // bóng chập chờn thì vùng sáng dưới nó cũng chập chờn
         }
     }
 

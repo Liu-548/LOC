@@ -15,7 +15,7 @@ public class LocFirstPerson : MonoBehaviour
     float matDung, camY, ccCao, camX; Vector3 ccTam;
     // [22/10] lắc camera theo bước chân (kịch bản D1: "lắc rất nhẹ"). 0 = tắt · 1 = nhẹ · 1,8 = vừa — đặt từ Cài đặt
     public static float lac = 1f;
-    float pha, lacW;
+    float pha, lacW, tRoiDat;
     // [19/11] chuyển động tự nhiên hơn: tăng/giảm tốc khi đi, ngồi/đứng mượt, nhún khi tiếp đất, thở nhẹ khi đứng yên, nghiêng đầu rất nhẹ theo bước
     Vector3 vNgang; float camYV, dip, dipV, roll; bool chamDatTruoc = true;
     string goiY = "";   // dòng gợi ý "[E] ..." khi đang nhìn cửa/công tắc
@@ -185,6 +185,9 @@ public class LocFirstPerson : MonoBehaviour
         bool chamDat = cc.isGrounded;
         if (chamDat && !chamDatTruoc && vyTruoc < -2f) dipV -= Mathf.Clamp(-vyTruoc * 0.09f, 0f, 0.5f);   // tiếp đất: đầu nhún xuống rồi bật lại
         chamDatTruoc = chamDat;
+        // [10/12 chơi thử] "thêm âm thanh khi bước xuống cầu thang": đi xuống bậc thì mỗi bậc rời đất một chút (vy chỉ −1) → isGrounded tắt/bật,
+        //  lắc đầu + tiếng bước tắt hẳn. Rời đất dưới 0,3 s vẫn tính là đang bước (rơi thật lâu hơn thế thì vẫn im như cũ).
+        tRoiDat = chamDat ? 0f : tRoiDat + Time.deltaTime;
         // lò xo tắt dần. [09/12] chia bước nhỏ ≤ 1/120 s: một khung dài (nạp scene, khựng GC — Time.deltaTime tới 0,33 s) làm
         //  phép tính cũ phân kỳ → mắt bay đi hàng nghìn mét (Tự kiểm gameplay: "ngồi: mắt hạ xuống 14237 m"). Kẹp thêm cho chắc.
         for (float con = Mathf.Min(Time.deltaTime, 0.1f); con > 1e-6f; )
@@ -197,7 +200,7 @@ public class LocFirstPerson : MonoBehaviour
 
         // lắc: pha chạy theo quãng đường thật đi được (đâm tường thì không lắc), ~1,9 bước/giây khi đi thường
         float v = new Vector2(cc.velocity.x, cc.velocity.z).magnitude;
-        lacW = Mathf.MoveTowards(lacW, cc.isGrounded && v > 0.3f ? 1 : 0, Time.deltaTime * 4f);
+        lacW = Mathf.MoveTowards(lacW, tRoiDat < 0.3f && v > 0.3f ? 1 : 0, Time.deltaTime * 4f);
         chayW = Mathf.MoveTowards(chayW, chay ? 1f : 0f, Time.deltaTime * 2.5f);
         pha += v * Time.deltaTime * (2.7f + 0.6f * chayW); phaBuoc = pha;
         int buoc = Mathf.FloorToInt(pha / Mathf.PI);   // [1/11] tiếng bước chân: mỗi nửa chu kỳ lắc đầu là một bước
