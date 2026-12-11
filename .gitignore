@@ -37,3 +37,21 @@ LOC_Radio_Log.txt
 LOC_*_KetQua.txt
 LOC_Console.txt
 *.slnx
+
+# da go khoi lich su git 11/12 (giu tren may, khong commit lai)
+Claude outputs/
+Assets/TutorialInfo/
+Assets/TutorialInfo.meta
+Assets/Readme.asset
+Assets/Readme.asset.meta
+Assets/Scenes/SampleScene.unity
+Assets/Scenes/SampleScene.unity.meta
+Assets/LOC_Backup.meta
+LOC_KeCanh_Nhan.txt
+/WALKTHROUGH_*.md
+/GHI_CHU_*.md
+/KIEM_THU_*.md
+/RA_SOAT_*.md
+/VIEC_CON_LAI_*.md
+/ke-hoach-*.md
+/BAO_CAO_*.docx
