@@ -485,6 +485,7 @@ public class LocMenu : MonoBehaviour
     void DongCaiDat() { PlayerPrefs.Save(); man = cdTu; chon = cdTu == Man.TamDung ? 1 : 4; }
 
     // ════════════════════════════════════════ vẽ
+    static readonly Color MUC_DAM = C(30, 22, 18), MUC_GIAY = C(62, 52, 42), MUC_KHOA = C(104, 92, 78), MUC_PHU = C(112, 98, 84);   // [14/12] chữ trên tờ giấy menu
     static readonly Color NGA = C(232, 226, 210), MO = C(140, 133, 122), SON = C(176, 48, 42), MUC = C(44, 36, 28),
         KHOA = C(90, 85, 78), PHU = C(100, 95, 88), PHU_ON = C(150, 142, 128), GOI_Y = C(120, 114, 104), NHAT = C(190, 182, 166);
     static Color C(int r, int g, int b) => new(r / 255f, g / 255f, b / 255f);
@@ -561,23 +562,64 @@ public class LocMenu : MonoBehaviour
     }
 
     // danh sách mục kiểu menu chính — trả về mục vừa nhấp (-1 nếu không)
-    int DanhSach(float x, float y, string[] ten, string[] phu, bool[] mo, int sel, bool tt, float co = 40, float gian = 64)
+    // [14/12] mục đang chọn được khoanh vòng mực son vẽ dần (~0,3 s), như mẹ khoanh ngày trên tờ lịch. giay = chữ mực trên tờ giấy menu
+    int kSel = -1; float kX, kY, kT;
+    int DanhSach(float x, float y, string[] ten, string[] phu, bool[] mo, int sel, bool tt, float co = 40, float gian = 64, bool giay = false)
     {
         int bam = -1;
+        if (sel != kSel || x != kX || y != kY) { kSel = sel; kX = x; kY = y; kT = Time.unscaledTime; }
         for (int i = 0; i < ten.Length; i++)
         {
             bool on = i == sel, kh = mo != null && !mo[i];
             float yy = y + i * gian;
-            if (on) O(x - 34, yy + co * 0.62f, 20, 4, SON);   // vệt mực son
-            var sz = Chu(x, yy, ten[i], co, on ? fDam : fThuong, on ? NGA : kh ? KHOA : MO);
+            var mau = giay ? (on ? MUC_DAM : kh ? MUC_KHOA : MUC_GIAY) : (on ? NGA : kh ? KHOA : MO);
+            var sz = Chu(x, yy, ten[i], co, giay ? fThuong : on ? fDam : fThuong, mau, 0, !giay);
+            if (on) Khoanh(x + sz.x / 2, yy + co * 0.66f, sz.x + 56, co * 1.65f, Mathf.Clamp01((Time.unscaledTime - kT) / 0.3f), i);
             if (phu != null && !string.IsNullOrEmpty(phu[i]))
-                Chu(x + sz.x + 22, yy + co * 0.42f, phu[i], co * 0.55f, fNghieng, on ? PHU_ON : PHU);
+                Chu(x + sz.x + (on ? 46 : 22), yy + co * 0.42f, phu[i], co * 0.5f, fNghieng, giay ? MUC_PHU : on ? PHU_ON : PHU, 0, !giay);
             if (!tt || kh) continue;
             var r = R(x - 40, yy - 4, 640, gian);
             if (Tro(r)) chon = i;
             if (Nhap(r)) bam = i;
         }
         return bam;
+    }
+
+    // vòng mực son: đầu nét ấn đậm rồi thon, vẽ quá điểm đầu một chút; p = phần đã vẽ (0..1)
+    void Khoanh(float cx, float cy, float w, float h, float p, int seed)
+    {
+        if (p <= 0) return;
+        float tmax = 2 * Mathf.PI * 1.12f * p;
+        int n = Mathf.Max(8, Mathf.CeilToInt(Mathf.PI * (w + h) / 2 * 1.12f * p / 1.4f));
+        GUI.color = new Color(SON.r, SON.g, SON.b, 0.9f);
+        for (int i = 0; i < n; i++)
+        {
+            float u = i / (float)(n - 1) * p, t = -0.6f + tmax * i / (n - 1);
+            float rr = 1 + 0.04f * Mathf.Sin(t * 3 + 1 + seed) + 0.02f * t;
+            float px = cx + Mathf.Cos(t) * w / 2 * rr, py = cy + Mathf.Sin(t) * h / 2 * rr * (1 + 0.05f * Mathf.Cos(t));
+            float d = (0.6f + 0.8f * Mathf.Sqrt(Mathf.Abs(Mathf.Sin(Mathf.PI * u)))) * 5.5f;
+            GUI.DrawTexture(R(px - d / 2, py - d / 2, d, d), tTron);
+        }
+        GUI.color = Color.white;
+    }
+
+    // tờ giấy dó dán lệch bên trái, hai mẩu băng dính — nền cho danh sách menu chính / chọn đêm
+    static Texture2D tGiayMenu;
+    void VeGiayMenu()
+    {
+        if (!tGiayMenu) tGiayMenu = Resources.Load<Texture2D>("LOC_Giay/Giay_Do");
+        var m0 = GUI.matrix;
+        GUIUtility.RotateAroundPivot(-1.2f, new Vector2(383 * k, 528 * k));
+        GUI.color = new Color(0.68f, 0.66f, 0.62f);   // giấy trong bóng tối, không trắng loá
+        if (tGiayMenu) GUI.DrawTexture(R(110, 150, 546, 756), tGiayMenu);
+        GUI.matrix = m0;
+        foreach (var (x, y, a) in new[] { (200f, 168f, -8f), (520f, 158f, 6f) })
+        {
+            GUIUtility.RotateAroundPivot(a, new Vector2((x + 55) * k, (y + 17) * k));
+            GUI.color = new Color(0.8f, 0.77f, 0.67f, 0.55f); GUI.DrawTexture(R(x, y, 110, 34), Texture2D.whiteTexture);
+            GUI.matrix = m0;
+        }
+        GUI.color = Color.white;
     }
 
     void OnGUI()
@@ -636,25 +678,28 @@ public class LocMenu : MonoBehaviour
     // 02 — menu chính
     void VeChinh(int sel, bool tt)
     {
-        if (tTieuDe) Anh(tTieuDe, 128, 100, 452f * tTieuDe.width / tTieuDe.height, 452);
+        // [14/12] hướng B "Khoanh mực son": danh sách trên tờ giấy bên trái, chữ Lộc bên phải
+        if (tTieuDe) Anh(tTieuDe, W - 630, 120, 420f * tTieuDe.width / tTieuDe.height, 420);
+        VeGiayMenu();
         var mo = MoChinh();
         string[] phu = { DemLuu > 0 ? MoTaLuu : "chưa có bản lưu", "", "", EndingMo ? "" : "mở sau khi hoàn thành game", "", "" };
-        int b = DanhSach(160, 560, new[] { "Tiếp tục", "Bắt đầu", "Chọn đêm", "Ending", "Cài đặt", "Thoát" }, phu, mo, sel, tt);
+        int b = DanhSach(196, 290, new[] { "Tiếp tục", "Bắt đầu", "Chọn đêm", "Ending", "Cài đặt", "Thoát" }, phu, mo, sel, tt, 36, 74, true);
         if (b >= 0) BamChinh(b);
-        Chu(W - 110, H - 140, "Nhà tôi nuôi nó mười ba năm.", 26, fNghieng, NHAT, 2);
-        Chu(W - 110, H - 100, "Người mang nó tới thì chưa bao giờ đi.", 26, fNghieng, NHAT, 2);
-        GoiYPhim("↑↓ / chuột  chọn     Enter / nhấp  vào", x: 160);
+        Chu(W - 120, H - 180, "Lộc nào cũng có giá.", 26, fNghieng, NHAT, 2);
+        Chu(W - 120, H - 140, "Nhà tôi trả bằng người.", 26, fNghieng, NHAT, 2);
+        GoiYPhim("↑↓ / chuột  chọn     Enter / nhấp  vào", x: 196);
     }
 
     // chọn đêm (mở luôn để nhóm thử)
     void VeChonDem(int sel, bool tt)
     {
-        if (tTieuDe) Anh(tTieuDe, 128, 100, 452f * tTieuDe.width / tTieuDe.height, 452, 0.35f);
-        Chu(160, 480, "Chọn đêm", 26, fNghieng, MO);
+        if (tTieuDe) Anh(tTieuDe, W - 630, 120, 420f * tTieuDe.width / tTieuDe.height, 420, 0.35f);
+        VeGiayMenu();
+        Chu(196, 230, "Chọn đêm", 24, fNghieng, MUC_PHU, 0, false);
         string[] phu = { $"{TEN_DEM[1]} · {NGAY[1]}", $"{TEN_DEM[2]} · {NGAY[2]}", $"{TEN_DEM[3]} · {NGAY[3]}", "" };
-        int b = DanhSach(160, 560, new[] { "Đêm 1", "Đêm 2", "Đêm 3", "Quay lại" }, phu, null, sel, tt);
+        int b = DanhSach(196, 290, new[] { "Đêm 1", "Đêm 2", "Đêm 3", "Quay lại" }, phu, null, sel, tt, 36, 74, true);
         if (b >= 0) BamChonDem(b);
-        GoiYPhim("↑↓ chọn     Enter  vào     Esc  quay lại", x: 160);
+        GoiYPhim("↑↓ chọn     Enter  vào     Esc  quay lại", x: 196);
     }
 
     // 13 — Ending

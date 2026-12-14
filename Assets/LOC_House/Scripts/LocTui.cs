@@ -164,15 +164,10 @@ public class LocTui : MonoBehaviour
     }
 
     // ───── vẽ
-    static GUIStyle sTieuDe, sMuc, sGiay, sGiayNghieng, sNho; static Texture2D tGiay;
+    static GUIStyle sNho;
     static void KhoiStyle()
     {
-        if (sTieuDe != null) return;
-        tGiay = new Texture2D(1, 1); tGiay.SetPixel(0, 0, new Color(0.89f, 0.85f, 0.75f)); tGiay.Apply();
-        sTieuDe = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold }; sTieuDe.normal.textColor = new Color(0.92f, 0.9f, 0.85f);
-        sMuc = new GUIStyle(GUI.skin.label) { fontSize = 21 }; sMuc.normal.textColor = new Color(0.8f, 0.78f, 0.72f);
-        sGiay = new GUIStyle(GUI.skin.label) { fontSize = 21, wordWrap = true, richText = true }; sGiay.normal.textColor = new Color(0.2f, 0.16f, 0.12f);
-        sGiayNghieng = new GUIStyle(sGiay) { fontStyle = FontStyle.Italic };
+        if (sNho != null) return;
         sNho = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter }; sNho.normal.textColor = new Color(0.7f, 0.7f, 0.68f);
     }
 
@@ -221,27 +216,20 @@ public class LocTui : MonoBehaviour
         float k = Screen.height / 1080f; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));   // chữ cùng cỡ ở mọi độ phân giải (thiết kế ở 1080p)
         float W = Screen.width / k, H = 1080f;
         if (che == Che.Dong) { VeThanh(W, H); GUI.matrix = Matrix4x4.identity; return; }
-        GUI.color = new Color(0, 0, 0, 0.72f); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white;
-        var giay = new Rect(W * 0.24f, H * 0.08f, W * 0.52f, H * 0.74f);
+        GUI.color = new Color(0, 0, 0, 0.78f); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white;
         if (che == Che.Tui) VeThanh(W, H);
-
+        // [14/12] trang đọc theo từng loại giấy (LocGiayDoc); mở túi thì dời sang trái nhường thanh túi góc phải
+        float cx = che == Che.Tui ? Mathf.Min(W / 2, (W - 790) / 2 + 40) : W / 2, cy = 500;
         if (dangDoc)
         {
-            GUI.DrawTexture(giay, tGiay);
-            var trong = new Rect(giay.x + 34, giay.y + 28, giay.width - 68, giay.height - 70);
-            string noiDung; bool nghieng = false;
-            if (dangDoc.DocDuoc) noiDung = dangDoc.trang[trangI];
-            else if (dangDoc.trang != null && dangDoc.trang.Length > 0) { noiDung = dangDoc.chuaDoc; nghieng = true; }
-            else { noiDung = $"<b>{dangDoc.ten}</b>\n\n{dangDoc.ghiChu}"; }
-            GUI.Label(trong, noiDung, nghieng ? sGiayNghieng : sGiay);
+            LocGiayDoc.VeTen(dangDoc.ten, cx, 40);
+            LocGiayDoc.VeTrang(dangDoc, trangI, cx, cy);
             if (dangDoc.DocDuoc && dangDoc.trang.Length > 1)
-            {
-                var sTrang = new GUIStyle(sGiay) { fontSize = 16, alignment = TextAnchor.LowerRight };
-                GUI.Label(new Rect(giay.x, giay.yMax - 34, giay.width - 24, 26), $"{trangI + 1} / {dangDoc.trang.Length}", sTrang);
-            }
+                GUI.Label(new Rect(cx - 150, H - 58, 300, 30), $"‹    {trangI + 1} / {dangDoc.trang.Length}    ›", sNho);
         }
+        else if (che == Che.Tui && ids.Count > 0) LocGiayDoc.VeThe(TenMon(ids[chon]), "", cx, cy);
         string phim = che == Che.Tui ? "[1–6] chọn món    [←→] lật trang    [Tab] đóng" : "[←→] lật trang    [Esc] đóng";
-        GUI.Label(new Rect(0, H * 0.84f, W, 30), phim, sNho);
+        sNho.alignment = TextAnchor.MiddleLeft; GUI.Label(new Rect(40, H - 58, 700, 30), phim, sNho); sNho.alignment = TextAnchor.MiddleCenter;
         GUI.matrix = Matrix4x4.identity;
     }
 }
