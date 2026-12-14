@@ -27,7 +27,7 @@ using UnityEngine;
 public partial class LocCotTruyen
 {
     const string THAY = "THẦY ĐỒNG";
-    LocVatPham vpKeo, vpChen3, vpChao, vpLoiNhanMe, vpGiayThay, vpVanKhan, vpGiayGoi, vpGiayNiem;
+    LocVatPham vpKeo, vpChen3, vpChao, vpLoiNhanMe, vpGiayGoiCu, vpGiayThay, vpVanKhan, vpGiayGoi, vpToDan, vpGiayNiem;
     LocTuongTacMG mgDanChen, mgBayMam, mgGiuNhang;
     // [02/11] walkthrough #8: mâm cúng Đêm 3 đòi đủ gạo, muối, mía (trước nhặt được mà không dùng vào đâu)
     static readonly (string id, string ten)[] DO_MAM = { ("mam_dong", "cái mâm"), ("bat_gao", "gạo"), ("bat_muoi", "muối"), ("bo_mia", "mía") };
@@ -136,9 +136,12 @@ public partial class LocCotTruyen
             "<color=#B0302A><b>Văn khấn</b>\n\n1. Hôm nay ngày cuối tháng sáu, tại nhà họ Trần, con là Trần Hoài Khôi thắp nén nhang, bày mâm lễ mọn.\n\n2. Kính mời vong linh không tên không họ đang ngự nơi đây về nhận lễ.\n\n3. Có cháo loãng, gạo muối, mía, nước sạch năm chén. Xin vong chứng giám.</color>",
             "<color=#B0302A>4. Nhà con người còn người mất, nay chỉ còn hai anh em. Xin vong thương mà buông tha.\n\n5. Xin vong nhận lễ rồi ở yên trong hũ, theo người đến rước. Đừng quấy nhà này nữa.</color>",
         });
-        vpGiayGoi = MonAn(cha, "giay_goi", "giấy gói và tờ dặn", "Tờ giấy dầu gói hàng chữ son, kèm tờ dặn của ông thầy.", 3, new[]
+        vpGiayGoi = MonAn(cha, "giay_goi", "giấy gói", "Tờ giấy dầu gói hàng, tên người nhận viết mực son.", 3, new[]   // [14/12] tách: giấy gói và tờ dặn là 2 món
         {
             "<i>Tờ giấy dầu gói hàng. Buộc lạt tre, thắt một kiểu nút chéo lạ.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\n<i>Không tên người gửi.</i>",
+        });
+        vpToDan = MonAn(cha, "to_dan", "tờ dặn của thầy", "Tờ dặn của ông thầy, chép tay mực son, kẹp trong gói hàng.", 3, new[]
+        {
             "<color=#B0302A><b>Làm ngay tối nay.</b> Trước giờ Tý.\n\nBày mâm trên bàn thờ dưới hầm: cháo, gạo, muối, mía, nước đủ năm chén.\nĐọc văn khấn trước bàn thờ, đọc cho hết.\nThắp nhang. Nó sẽ chống. Đừng dừng tay.\nNhang tắt là hỏng.</color>",
             "<color=#B0302A>Xong thì lấy lá bùa này niêm miệng hũ, miết cho kín.\n\nKhông mở hũ.\n\nSáng mai có người đến lấy, đem lên chùa.</color>",
         });
@@ -152,14 +155,17 @@ public partial class LocCotTruyen
         {
             var hop = new GameObject("GiayGoiCu_TrongKet").transform; hop.SetParent(gg.parent, false);
             foreach (var n in new[] { "GiayGoi_1996", "GiayGoi_Lat_A", "GiayGoi_Lat_B", "GiayGoi_ChuSon" }) { var t = TimV(n); if (t && t.parent == gg.parent) t.SetParent(hop, true); }
-            vpLoiNhanMe = Mon(hop.gameObject, "loi_nhan_me", "giấy gói cũ", LocVatPham.Kieu.Doc, "Tờ giấy gói năm 1996 mẹ giữ trong két. Gấp bên trong là lời nhắn của mẹ.", 3,
+            vpGiayGoiCu = Mon(hop.gameObject, "giay_goi_cu", "giấy gói cũ", LocVatPham.Kieu.Doc, "Tờ giấy gói năm 1996 mẹ giữ trong két.", 3,
                 null, new[]
                 {
                     "<i>Giấy dầu nâu, đã giòn. Buộc lạt tre, thắt nút chéo.</i>\n\nMực son:\n<color=#B0302A><b>Gia chủ Trần Quang Vũ</b></color>\n\n<i>Đặt cạnh tờ giấy gói tối nay:</i>\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\nCùng một kiểu nút.\nCùng một nét chữ.\n\n<i>Mở hết tờ giấy cũ ra, một mảnh giấy học trò gấp tư rơi xuống.</i>",
+                });
+            vpLoiNhanMe = MonAn(cha, "loi_nhan_me", "lời nhắn của mẹ", "Mảnh giấy học trò gấp tư, rơi ra từ tờ giấy gói cũ. Chữ mẹ.", 3, new[]   // [14/12] món riêng: đọc xong giấy gói cũ thì rơi ra, vào túi
+                {
                     "<i>Giấy học trò xé từ vở. Bút bi, chữ mẹ nhỏ, đều.</i>\n\n4/8\n\nKhôi,\n\nMẹ không biết con có về không. Nếu con đọc được cái này thì chắc bố mẹ không về được nữa.\n\nCái giấy gói này mẹ giữ từ hồi năm 96. Mẹ cũng không biết giữ để làm gì, chỉ thấy không yên.\n\nMai bố mẹ lên chỗ thầy. Mẹ thấy không ổn, bố cũng thấy. Nhưng em con thế này rồi, không còn cách nào khác.",
                     "Mẹ có để một quyển sách trong tủ thờ ông bà trên tầng. Mẹ kẹp giấy mấy chỗ. Mẹ đọc rồi mà chưa dám làm.\n\nTiền mẹ để trong hộp sắt ngăn tủ quần áo. Nhớ cho em uống thuốc đúng giờ. Sắp sang tháng bảy, đừng cắt tóc cho em.\n\nNếu bố mẹ có mệnh hệ gì, em nhờ con.\n\nMẹ.\n\n\n<size=34><i>Bố.</i></size>",
                 });
-            if (vpLoiNhanMe) { vpLoiNhanMe.canCo = "mo_kien"; vpLoiNhanMe.chuaCo = "Giấy gói cũ. Chữ son đã phai."; }
+            if (vpGiayGoiCu) { vpGiayGoiCu.canCo = "mo_kien"; vpGiayGoiCu.chuaCo = "Giấy gói cũ. Chữ son đã phai."; }
         }
 
         // ── nghi lễ: vòng 3 chỉ mở sau vòng 2 · nhang tắt = Bad (b)
@@ -330,9 +336,10 @@ public partial class LocCotTruyen
         LocFirstPerson.PhuDe("Hôm mở két... dưới cuốn sổ của bố hình như cũng có tờ giấy dầu.", 3.2f); yield return new WaitForSeconds(3.4f);
         if (vpVanKhan) LocTui.Them(vpVanKhan);
         if (vpGiayGoi) LocTui.Them(vpGiayGoi);
+        if (vpToDan) LocTui.Them(vpToDan);
         if (vpGiayNiem) LocTui.Them(vpGiayNiem);
         if (kienHang) kienHang.gameObject.SetActive(false);
-        LocFirstPerson.PhuDe("Nhặt được: văn khấn, giấy gói và tờ dặn, lá bùa", 2.6f, false);
+        LocFirstPerson.PhuDe("Nhặt được: văn khấn, giấy gói, tờ dặn, lá bùa", 2.6f, false);
         LocFirstPerson.khoa = false; LocMa.tamDung = false; dangCanh = false;
     }
 
@@ -358,6 +365,9 @@ public partial class LocCotTruyen
             else if (!daNhacDocHam) { daNhacDocHam = true; LocFirstPerson.PhuDe(LocTui.Co("nl_bay_mam") ? "Phải đọc trước bàn thờ dưới hầm." : "Bày mâm xong đã rồi mới khấn.", 2.6f); }
         }
         if (LocTui.DangDocId != "van_khan") daNhacDocHam = false;
+        // [14/12] đọc xong giấy gói cũ (đóng trang) → mảnh giấy học trò rơi ra: vào túi và mở đọc luôn
+        if (vpGiayGoiCu && vpLoiNhanMe && LocTui.Co("doc:giay_goi_cu") && !LocTui.CoMon("loi_nhan_me") && !LocTui.Mo && !LocFirstPerson.khoa)
+        { LocTui.Them(vpLoiNhanMe); LocFirstPerson.PhuDe("Nhặt được: lời nhắn của mẹ", 2f, false); LocTui.Doc(vpLoiNhanMe); }
         // [22/11] đọc xong giấy gói cũ + lời nhắn (đã gấp lại): Khôi ghép với sổ của bố (trang 10–12, trang 7). Chỉ nghĩ, không nói thành tiếng.
         if (vpLoiNhanMe && LocTui.Co("doc:loi_nhan_me") && !LocTui.Co("d3_ghep_giay") && !LocTui.Mo && !LocFirstPerson.khoa && !LocTui.DangNoi)
         {

@@ -230,7 +230,7 @@ public class LocTuKiemDem : MonoBehaviour
             case "lay_chao": yield return BamThat(V("bat_chao"), "bát cháo"); break;
             case "cung_chao": yield return BamThat(Lay(ct, "choDatChao") as Component, "chỗ đặt bát cháo (hầm)"); yield return Cho(2); break;
             case "mo_kien": yield return BamThat(Lay(ct, "kienHang") as Component, "kiện hàng"); yield return Cho(3); break;
-            case "loi_nhan": yield return BamThat(V("loi_nhan_me"), "lời nhắn của mẹ"); break;
+            case "loi_nhan": yield return BamThat(V("giay_goi_cu"), "giấy gói cũ (lời nhắn của mẹ rơi ra)"); break;   // [14/12] lời nhắn là món riêng, tự mở sau khi đọc giấy gói cũ
             case "he_hu":
             {
                 var hu = FindAnyObjectByType<LocHuCot>();

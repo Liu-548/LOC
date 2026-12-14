@@ -40,8 +40,10 @@ public static class LocGiayDoc
         ["so_thu_chi_2002"] = new[] { "so_me" },
         ["so_cua_bo"] = new[] { "bo" },
         ["sach_gia_le"] = new[] { "sach" },
-        ["giay_goi"] = new[] { "dau", "do" },
-        ["loi_nhan_me"] = new[] { "dau", "vo_me" },
+        ["giay_goi"] = new[] { "dau" },
+        ["to_dan"] = new[] { "do" },
+        ["giay_goi_cu"] = new[] { "dau" },
+        ["loi_nhan_me"] = new[] { "vo_me" },
         ["van_khan"] = new[] { "do" },
     };
 
@@ -174,16 +176,24 @@ public static class LocGiayDoc
         var k = K[ds[Mathf.Min(trangI, ds.Length - 1)]];
         var t = Tex(k.tex); if (!t) return VeThe(v.ten, Tron(v.trang[trangI]), cx, cy);
 
-        float s = k.h / (t.height - 2 * P), tw = t.width * s, th = t.height * s, pw = tw - 2 * P * s, ph = k.h;
-        var giay = new Rect(cx - pw / 2, cy - ph / 2, pw, ph);
-
-        // tách lời tả ở đầu / cuối trang
-        var khoi = Tach(v.trang[trangI], "\n\n"); var tren = new List<string>(); var duoi = new List<string>();
+        // tách lời tả ở đầu / cuối trang → chú thích ngay dưới tên món, PHÍA TRÊN tờ giấy (phụ đề độc thoại nằm ở đáy màn hình, tránh đè nhau)
+        var khoi = Tach(v.trang[trangI], "\n\n"); var chuThich = new List<string>();
         if (k.tach)
         {
-            while (khoi.Count > 1 && BoVo(khoi[0], "i", out var x, out _)) { tren.Add(x); khoi.RemoveAt(0); }
+            while (khoi.Count > 1 && BoVo(khoi[0], "i", out var x, out _)) { chuThich.Add(x); khoi.RemoveAt(0); }
+            var duoi = new List<string>();
             while (khoi.Count > 1 && BoVo(khoi[^1], "i", out var x, out _)) { duoi.Insert(0, x); khoi.RemoveAt(khoi.Count - 1); }
+            chuThich.AddRange(duoi);
         }
+        var gt = S("noto_i", 20, C("#C9C1B2")); gt.alignment = TextAnchor.UpperCenter; gt.wordWrap = true;
+        float yc0 = 62, yt = yc0;
+        foreach (var x in chuThich) { GUI.Label(new Rect(cx - 420, yt, 840, 60), x, gt); yt += gt.CalcHeight(new GUIContent(x), 840) + 2; }
+        gt.alignment = TextAnchor.UpperLeft; gt.wordWrap = false;
+        float top = chuThich.Count > 0 ? yt + 12 : cy - k.h / 2;
+        float ph = Mathf.Min(k.h, 925 - top);   // có chú thích thì tờ giấy thấp xuống và ngắn lại, đáy không quá 925
+        cy = top + ph / 2;
+        float s = ph / (t.height - 2 * P), tw = t.width * s, th = t.height * s, pw = tw - 2 * P * s;
+        var giay = new Rect(cx - pw / 2, cy - ph / 2, pw, ph);
         float rong = pw - k.leTr - k.leP, day = ph - (k.sach ? 80 : 50);
         List<Ve> ve = null; float yc = 0;
         for (float f = 1f; f >= 0.7f; f -= 0.06f) { ve = Dan(k, khoi, rong, f, out yc); if (yc <= day) break; }   // tràn → co chữ
@@ -224,13 +234,7 @@ public static class LocGiayDoc
         }
         GUI.matrix = m0;
 
-        // chú thích ngoài giấy
-        float yb = giay.yMax + 22;
-        var gt = S("noto_i", 21, C("#C9C1B2")); gt.alignment = TextAnchor.UpperCenter; gt.wordWrap = true;
-        foreach (var x in tren) { GUI.Label(new Rect(cx - 420, yb, 840, 60), x, gt); yb += gt.CalcHeight(new GUIContent(x), 840) + 4; }
-        foreach (var x in duoi) { GUI.Label(new Rect(cx - 420, yb, 840, 60), x, gt); yb += gt.CalcHeight(new GUIContent(x), 840) + 4; }
-        gt.alignment = TextAnchor.UpperLeft; gt.wordWrap = false;
-        return yb;
+        return giay.yMax;
     }
 
     // tên món, chữ hoa nhỏ phía trên tờ giấy
