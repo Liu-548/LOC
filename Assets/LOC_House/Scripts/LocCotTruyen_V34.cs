@@ -138,7 +138,7 @@ public partial class LocCotTruyen
         });
         vpGiayGoi = MonAn(cha, "giay_goi", "giấy gói năm 2002", "Giấy dầu gói hàng tối nay, 8/8/2002. Tên người nhận viết mực son.", 3, new[]   // [14/12] hai tờ giấy gói ghi rõ năm: 2002 (gói hàng) · 1996 (trong két)
         {
-            "<i>Tờ giấy dầu gói hàng tối nay. Buộc lạt tre, thắt một kiểu nút chéo lạ.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\n<i>Không tên người gửi.</i>",
+            "<i>Tờ giấy dầu gói hàng tối nay. Buộc lạt tre, thắt một kiểu nút chéo lạ.</i>\n\n<color=#B0302A>Gửi đến:</color>\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\n<i>Không tên người gửi.</i>",
         });
         vpToDan = MonAn(cha, "to_dan", "tờ dặn của thầy", "Tờ dặn của ông thầy, chép tay mực son, kẹp trong gói hàng.", 3, new[]
         {
@@ -158,7 +158,7 @@ public partial class LocCotTruyen
             vpGiayGoiCu = Mon(hop.gameObject, "giay_goi_cu", "giấy gói năm 1996", LocVatPham.Kieu.Nhat, "Giấy dầu gói năm 1996, mẹ giữ trong két. Tên bố viết mực son.", 3,
                 null, new[]
                 {
-                    "<i>Giấy dầu nâu, đã giòn. Buộc lạt tre, thắt nút chéo.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Quang Vũ</b></color>\n\n<i>Không tên người gửi.</i>\n\n<i>Cùng một kiểu nút, cùng một nét chữ với giấy gói năm 2002.</i>\n\n<i>Mở hết tờ giấy ra, một mảnh giấy học trò gấp tư rơi xuống.</i>",
+                    "<i>Giấy dầu nâu, đã giòn. Buộc lạt tre, thắt nút chéo.</i>\n\n<color=#B0302A>Gửi đến:</color>\n<color=#B0302A><b>Gia chủ Trần Quang Vũ</b></color>\n\n<i>Không tên người gửi.</i>\n\n<i>Cùng một kiểu nút, cùng một nét chữ với giấy gói năm 2002.</i>\n\n<i>Mở hết tờ giấy ra, một mảnh giấy học trò gấp tư rơi xuống.</i>",
                 });
             vpLoiNhanMe = MonAn(cha, "loi_nhan_me", "lời nhắn của mẹ", "Mảnh giấy học trò gấp tư, rơi ra từ tờ giấy gói cũ. Chữ mẹ.", 3, new[]   // [14/12] món riêng: đọc xong giấy gói cũ thì rơi ra, vào túi
                 {
