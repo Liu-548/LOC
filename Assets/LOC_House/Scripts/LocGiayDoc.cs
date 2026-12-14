@@ -186,7 +186,7 @@ public static class LocGiayDoc
             chuThich.AddRange(duoi);
         }
         var gt = S("noto_i", 20, C("#C9C1B2")); gt.alignment = TextAnchor.UpperCenter; gt.wordWrap = true;
-        float yc0 = 62, yt = yc0;
+        float yc0 = 66, yt = yc0;
         foreach (var x in chuThich) { GUI.Label(new Rect(cx - 420, yt, 840, 60), x, gt); yt += gt.CalcHeight(new GUIContent(x), 840) + 2; }
         gt.alignment = TextAnchor.UpperLeft; gt.wordWrap = false;
         float top = chuThich.Count > 0 ? yt + 12 : cy - k.h / 2;
@@ -240,8 +240,8 @@ public static class LocGiayDoc
     // tên món, chữ hoa nhỏ phía trên tờ giấy
     public static void VeTen(string ten, float cx, float y)
     {
-        var g = S("noto_b", 16, C("#A89F90")); g.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(new Rect(cx - 400, y - 14, 800, 28), ten.ToUpper(), g); g.alignment = TextAnchor.UpperLeft;
+        var g = S("noto_b", 21, C("#D8CFBF")); g.alignment = TextAnchor.MiddleCenter;   // đầu mục rõ (vd GIẤY GÓI NĂM 1996 / 2002)
+        GUI.Label(new Rect(cx - 400, y - 16, 800, 32), ten.ToUpper(), g); g.alignment = TextAnchor.UpperLeft;
     }
 
     // lá bùa: không có trang — giấy bùa + tên + mô tả bên cạnh

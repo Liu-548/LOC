@@ -136,9 +136,9 @@ public partial class LocCotTruyen
             "<color=#B0302A><b>Văn khấn</b>\n\n1. Hôm nay ngày cuối tháng sáu, tại nhà họ Trần, con là Trần Hoài Khôi thắp nén nhang, bày mâm lễ mọn.\n\n2. Kính mời vong linh không tên không họ đang ngự nơi đây về nhận lễ.\n\n3. Có cháo loãng, gạo muối, mía, nước sạch năm chén. Xin vong chứng giám.</color>",
             "<color=#B0302A>4. Nhà con người còn người mất, nay chỉ còn hai anh em. Xin vong thương mà buông tha.\n\n5. Xin vong nhận lễ rồi ở yên trong hũ, theo người đến rước. Đừng quấy nhà này nữa.</color>",
         });
-        vpGiayGoi = MonAn(cha, "giay_goi", "giấy gói", "Tờ giấy dầu gói hàng, tên người nhận viết mực son.", 3, new[]   // [14/12] tách: giấy gói và tờ dặn là 2 món
+        vpGiayGoi = MonAn(cha, "giay_goi", "giấy gói năm 2002", "Giấy dầu gói hàng tối nay, 8/8/2002. Tên người nhận viết mực son.", 3, new[]   // [14/12] hai tờ giấy gói ghi rõ năm: 2002 (gói hàng) · 1996 (trong két)
         {
-            "<i>Tờ giấy dầu gói hàng. Buộc lạt tre, thắt một kiểu nút chéo lạ.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\n<i>Không tên người gửi.</i>",
+            "<i>Tờ giấy dầu gói hàng tối nay. Buộc lạt tre, thắt một kiểu nút chéo lạ.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\n<i>Không tên người gửi.</i>",
         });
         vpToDan = MonAn(cha, "to_dan", "tờ dặn của thầy", "Tờ dặn của ông thầy, chép tay mực son, kẹp trong gói hàng.", 3, new[]
         {
@@ -155,17 +155,17 @@ public partial class LocCotTruyen
         {
             var hop = new GameObject("GiayGoiCu_TrongKet").transform; hop.SetParent(gg.parent, false);
             foreach (var n in new[] { "GiayGoi_1996", "GiayGoi_Lat_A", "GiayGoi_Lat_B", "GiayGoi_ChuSon" }) { var t = TimV(n); if (t && t.parent == gg.parent) t.SetParent(hop, true); }
-            vpGiayGoiCu = Mon(hop.gameObject, "giay_goi_cu", "giấy gói cũ", LocVatPham.Kieu.Doc, "Tờ giấy gói năm 1996 mẹ giữ trong két.", 3,
+            vpGiayGoiCu = Mon(hop.gameObject, "giay_goi_cu", "giấy gói năm 1996", LocVatPham.Kieu.Nhat, "Giấy dầu gói năm 1996, mẹ giữ trong két. Tên bố viết mực son.", 3,
                 null, new[]
                 {
-                    "<i>Giấy dầu nâu, đã giòn. Buộc lạt tre, thắt nút chéo.</i>\n\nMực son:\n<color=#B0302A><b>Gia chủ Trần Quang Vũ</b></color>\n\n<i>Đặt cạnh tờ giấy gói tối nay:</i>\n<color=#B0302A><b>Gia chủ Trần Hoài Khôi</b></color>\n\nCùng một kiểu nút.\nCùng một nét chữ.\n\n<i>Mở hết tờ giấy cũ ra, một mảnh giấy học trò gấp tư rơi xuống.</i>",
+                    "<i>Giấy dầu nâu, đã giòn. Buộc lạt tre, thắt nút chéo.</i>\n\nMực son:\n\n<color=#B0302A><b>Gia chủ Trần Quang Vũ</b></color>\n\n<i>Không tên người gửi.</i>\n\n<i>Cùng một kiểu nút, cùng một nét chữ với giấy gói năm 2002.</i>\n\n<i>Mở hết tờ giấy ra, một mảnh giấy học trò gấp tư rơi xuống.</i>",
                 });
             vpLoiNhanMe = MonAn(cha, "loi_nhan_me", "lời nhắn của mẹ", "Mảnh giấy học trò gấp tư, rơi ra từ tờ giấy gói cũ. Chữ mẹ.", 3, new[]   // [14/12] món riêng: đọc xong giấy gói cũ thì rơi ra, vào túi
                 {
                     "<i>Giấy học trò xé từ vở. Bút bi, chữ mẹ nhỏ, đều.</i>\n\n4/8\n\nKhôi,\n\nMẹ không biết con có về không. Nếu con đọc được cái này thì chắc bố mẹ không về được nữa.\n\nCái giấy gói này mẹ giữ từ hồi năm 96. Mẹ cũng không biết giữ để làm gì, chỉ thấy không yên.\n\nMai bố mẹ lên chỗ thầy. Mẹ thấy không ổn, bố cũng thấy. Nhưng em con thế này rồi, không còn cách nào khác.",
                     "Mẹ có để một quyển sách trong tủ thờ ông bà trên tầng. Mẹ kẹp giấy mấy chỗ. Mẹ đọc rồi mà chưa dám làm.\n\nTiền mẹ để trong hộp sắt ngăn tủ quần áo. Nhớ cho em uống thuốc đúng giờ. Sắp sang tháng bảy, đừng cắt tóc cho em.\n\nNếu bố mẹ có mệnh hệ gì, em nhờ con.\n\nMẹ.\n\n\n<size=34><i>Bố.</i></size>",
                 });
-            if (vpGiayGoiCu) { vpGiayGoiCu.canCo = "mo_kien"; vpGiayGoiCu.chuaCo = "Giấy gói cũ. Chữ son đã phai."; }
+            if (vpGiayGoiCu) { vpGiayGoiCu.canCo = "mo_kien"; vpGiayGoiCu.chuaCo = "Giấy gói cũ. Chữ son đã phai."; vpGiayGoiCu.docKhiNhat = true; }   // nhặt vào túi để để cạnh tờ 2002, mở đọc ngay
         }
 
         // ── nghi lễ: vòng 3 chỉ mở sau vòng 2 · nhang tắt = Bad (b)
@@ -339,7 +339,7 @@ public partial class LocCotTruyen
         if (vpToDan) LocTui.Them(vpToDan);
         if (vpGiayNiem) LocTui.Them(vpGiayNiem);
         if (kienHang) kienHang.gameObject.SetActive(false);
-        LocFirstPerson.PhuDe("Nhặt được: văn khấn, giấy gói, tờ dặn, lá bùa", 2.6f, false);
+        LocFirstPerson.PhuDe("Nhặt được: văn khấn, giấy gói năm 2002, tờ dặn, lá bùa", 2.6f, false);
         LocFirstPerson.khoa = false; LocMa.tamDung = false; dangCanh = false;
     }
 
