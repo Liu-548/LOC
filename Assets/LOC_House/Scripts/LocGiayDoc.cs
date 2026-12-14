@@ -28,7 +28,7 @@ public static class LocGiayDoc
         ["so_me"] = new Kieu { tex = "Giay_SoMe", h = 860, font = "me", co = 28, muc = C("#2B3A5C"), leT = 82, leTr = 66, leP = 52, ke = 40, mauKe = C("#BFC3BE"), xLe = 66 },
         ["bo"] = new Kieu { tex = "Giay_SoBo", h = 860, font = "bo", co = 32, muc = C("#26304A"), leT = 88, leTr = 78, leP = 60, tach = false, boNghieng = true },
         ["sach"] = new Kieu { tex = "Giay_Sach", h = 880, font = "noto", co = 20, muc = C("#2A231C"), leT = 88, leTr = 92, leP = 60, tach = false, sach = true },
-        ["dau"] = new Kieu { tex = "Giay_Dau", h = 700, font = "noto", co = 22, muc = C("#F0E2C4"), leT = 76, leTr = 66, leP = 76, xoay = 1f, coSon = true, son = C("#E0503C") },
+        ["dau"] = new Kieu { tex = "Giay_Dau", h = 700, font = "noto", co = 22, muc = C("#F0E2C4"), leT = 76, leTr = 66, leP = 76, xoay = 1f, coSon = true, son = C("#FF6E52") },
         ["do"] = new Kieu { tex = "Giay_Do", h = 880, font = "thay", co = 32, muc = C("#A0261F"), leT = 66, leTr = 66, leP = 56, xoay = -0.6f },
     };
     static readonly Color MAU_LE = C("#C89A93"), MAU_TA = C("#6E6456"), MAU_TA_DAU = C("#D9C7A4"), MAU_VACH = C("#9A3A30");
@@ -130,7 +130,7 @@ public static class LocGiayDoc
         return ra;
     }
 
-    struct Ve { public float y; public string chu; public string font; public int co; public Color mau; public float x; public bool vach; public float cao; }
+    struct Ve { public float y; public string chu; public string font; public int co; public Color mau; public float x; public bool vach, bong; public float cao; }
 
     // dàn trang: trả về các dòng cần vẽ (toạ độ trong khung giấy), y cuối; tỉ lệ chữ f co lại khi tràn
     static List<Ve> Dan(Kieu k, List<string> khoi, float rong, float f, out float yCuoi)
@@ -144,7 +144,7 @@ public static class LocGiayDoc
                 if (Tron(dongGoc).Trim().Length == 0) { y += lh > 0 ? lh : co * 1.1f; continue; }
                 string t = dongGoc, font = k.font; int c = co; Color mau = k.muc;
                 if (k.tach && BoVo(t, "i", out var ta, out _)) { t = ta; font = "noto_i"; c = Mathf.Max(16, co - 7); mau = k.tex == "Giay_Dau" ? MAU_TA_DAU : MAU_TA; }
-                else if (k.coSon && BoVo(t, "color", out var son, out var gt) && gt.ToUpper() == SON) { t = son.Replace("<b>", "").Replace("</b>", ""); font = "thay"; c = Mathf.RoundToInt(co * 1.6f); mau = k.son; }
+                else if (k.coSon && BoVo(t, "color", out var son, out var gt) && gt.ToUpper() == SON) { t = son.Replace("<b>", "").Replace("</b>", ""); font = "thay"; c = Mathf.RoundToInt(co * 1.9f); mau = k.son; }
                 if (k.boNghieng) t = t.Replace("<i>", "").Replace("</i>", "");
                 if (k.coSon) t = t.Replace(SON, "#" + ColorUtility.ToHtmlStringRGB(k.son));
                 bool vach = t.Contains("<u>");
@@ -154,7 +154,7 @@ public static class LocGiayDoc
                 float y0 = y;
                 foreach (var d in Ngat(t, g, rong))
                 {
-                    ra.Add(new Ve { y = y, chu = d, font = font, co = c, mau = mau, cao = buoc });
+                    ra.Add(new Ve { y = y, chu = d, font = font, co = c, mau = mau, cao = buoc, bong = font == "thay" && k.coSon });
                     y += buoc;
                 }
                 if (vach) ra.Add(new Ve { y = y0, vach = true, cao = y - y0 });
@@ -214,6 +214,12 @@ public static class LocGiayDoc
             float asc = g.font ? g.font.ascent * d.co / Mathf.Max(1, g.font.fontSize) : d.co;
             float lhF = g.font ? g.font.lineHeight * d.co / Mathf.Max(1, g.font.fontSize) : d.co * 1.3f;
             float y = k.ke > 0 ? giay.y + d.y + d.cao - 7 - asc : giay.y + d.y + (d.cao - lhF) / 2;
+            if (d.bong)   // chữ son nét mảnh trên giấy dầu nâu: viền tối cho đọc được
+            {
+                var g2 = S(d.font, d.co, new Color(0.12f, 0.06f, 0.03f, 0.75f));
+                GUI.Label(new Rect(giay.x + k.leTr + 1.5f, y + 1.5f, rong + 40, lhF + 4), d.chu, g2);
+                g = S(d.font, d.co, d.mau);
+            }
             GUI.Label(new Rect(giay.x + k.leTr, y, rong + 40, lhF + 4), d.chu, g);
         }
         GUI.matrix = m0;
