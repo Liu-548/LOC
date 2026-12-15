@@ -26,7 +26,7 @@ public class LocMenu : MonoBehaviour
     public static bool DangTuKiem => tat;   // [6/11] tự kiểm đổi đêm ngay trong một scene → LocCotTruyen không chuyển scene
     public static bool OMenuChinh => I && !vaoGame && I.man != Man.Khong;   // [25/10] đang ở menu chính (chưa vào game) — LocNhacMenu phát nhạc
 
-    enum Man { Khong, CanhBao, Chinh, ChonDem, Ending, CaiDat, DoSang, TamDung, XacNhan, TheDem, Chet }
+    enum Man { Khong, CanhBao, Chinh, ChonDem, Ending, CaiDat, DoSang, TamDung, XacNhan, TheDem, Chet, About }
     Man man, nenXN, cdTu;
     int chon, chonNen, tab, demThe;
     float tCB, tThe;
@@ -239,6 +239,9 @@ public class LocMenu : MonoBehaviour
                 if (n != 0) chon = (chon + n + 4) % 4;
                 if (lui) { man = Man.Chinh; chon = 3; }
                 break;
+            case Man.About:
+                if (lui || vao) { man = Man.Chinh; chon = 5; }
+                break;
             case Man.CaiDat:
                 var hs = Hangs();
                 if (d != 0) chon = (chon + d + hs.Count) % hs.Count;
@@ -282,7 +285,7 @@ public class LocMenu : MonoBehaviour
     }
 
     // ───── hành động
-    static bool[] MoChinh() => new[] { DemLuu > 0, true, true, EndingMo, true, true };
+    static bool[] MoChinh() => new[] { DemLuu > 0, true, true, EndingMo, true, true, true };
     static int Buoc(int c, int d, bool[] mo) { for (int i = 0; i < mo.Length; i++) { c = (c + d + mo.Length) % mo.Length; if (mo[c]) break; } return c; }
 
     void BamChinh(int i)
@@ -298,7 +301,8 @@ public class LocMenu : MonoBehaviour
             case 2: man = Man.ChonDem; chon = 0; break;
             case 3: man = Man.Ending; chon = 0; NapAnhKet(); break;
             case 4: MoCaiDat(Man.Chinh); break;
-            case 5: Thoat(); break;
+            case 5: man = Man.About; break;
+            case 6: Thoat(); break;
         }
     }
     void BamChonDem(int i)
@@ -637,6 +641,7 @@ public class LocMenu : MonoBehaviour
             case Man.Chinh: NenChinh(0.3f); VeChinh(chonVe, man == ve); break;
             case Man.ChonDem: NenChinh(0.3f); VeChonDem(chonVe, man == ve); break;
             case Man.Ending: NenChinh(0.6f); VeEnding(); break;
+            case Man.About: NenChinh(0.6f); VeAbout(); break;
             case Man.CaiDat: NenCaiDat(); VeCaiDat(); break;
             case Man.DoSang: VeDoSang(); break;
             case Man.TamDung: NenDung(); VeTamDung(chonVe, man == ve); break;
@@ -682,8 +687,8 @@ public class LocMenu : MonoBehaviour
         if (tTieuDe) Anh(tTieuDe, W - 630, 120, 420f * tTieuDe.width / tTieuDe.height, 420);
         VeGiayMenu();
         var mo = MoChinh();
-        string[] phu = { DemLuu > 0 ? MoTaLuu : "chưa có bản lưu", "", "", EndingMo ? "" : "mở sau khi hoàn thành game", "", "" };
-        int b = DanhSach(196, 290, new[] { "Tiếp tục", "Bắt đầu", "Chọn đêm", "Ending", "Cài đặt", "Thoát" }, phu, mo, sel, tt, 36, 74, true);
+        string[] phu = { DemLuu > 0 ? MoTaLuu : "chưa có bản lưu", "", "", EndingMo ? "" : "mở sau khi hoàn thành game", "", "", "" };
+        int b = DanhSach(196, 290, new[] { "Tiếp tục", "Bắt đầu", "Chọn đêm", "Ending", "Cài đặt", "About", "Thoát" }, phu, mo, sel, tt, 36, 74, true);
         if (b >= 0) BamChinh(b);
         Chu(W - 120, H - 180, "Lộc nào cũng có giá.", 26, fNghieng, NHAT, 2);
         Chu(W - 120, H - 140, "Nhà tôi trả bằng người.", 26, fNghieng, NHAT, 2);
@@ -745,6 +750,37 @@ public class LocMenu : MonoBehaviour
             var r = R(x, y0, cw, chh); if (Tro(r)) chon = i;
         }
         GoiYPhim("←→ chọn     Esc / chuột phải  quay lại");
+    }
+
+    // [16/12] About — thông tin nhóm, viết trên trang sổ như màn Cài đặt
+    static readonly string[][] NHOM =   // tên · MSSV, lớp, email · hai dòng phần việc (theo bảng phân công trong báo cáo)
+    {
+        new[] { "Nguyễn Ngọc Tuấn", "2312793 · CTK47C · 2312793@dlu.edu.vn", "Quản lý dự án, cốt truyện, thiết kế ba đêm, gameplay, lưu trữ, con ma trong nhà,", "mở đầu xe buýt, đồ họa, animation, giao diện. Hỗ trợ: mini game, gợi ý." },
+        new[] { "Huỳnh Quốc Trung", "2312786 · CTK47C · 2312786@dlu.edu.vn", "Giấc mơ (scene, truy đuổi, AI ném đồ), mini game, đồ họa, hiệu năng.", "Hỗ trợ: thiết kế ba đêm, gameplay." },
+        new[] { "Đoàn Hồng Tiến", "2314291 · CTK47C · 2314291@dlu.edu.vn", "Giấc mơ (scene, truy đuổi, AI ném đồ), mini game, âm thanh, gợi ý cho người chơi.", "Hỗ trợ: đồ họa, con ma trong nhà, mở đầu xe buýt." },
+    };
+    void VeAbout()
+    {
+        float x0 = W / 2 - 600, y0 = 120, x = x0 + 130, xr = x0 + 1090;
+        var nhat = C(80, 70, 60);
+        Anh(tGiay, x0, y0, 1200, 840);
+        Chu(x, y0 + 30, "About", 44, fDam, MUC, 0, false);
+        Chu(xr, y0 + 46, "Lộc · đồ án môn Phát triển game nâng cao", 24, fNghieng, nhat, 2, false);
+        Chu(x, y0 + 148, "Trường Đại học Đà Lạt · Khoa Công nghệ Thông tin", 26, fThuong, MUC, 0, false);
+        Chu(x, y0 + 210, "Giảng viên hướng dẫn", 26, fThuong, MUC, 0, false);
+        Chu(xr, y0 + 210, "Thái Duy Quý", 26, fDam, MUC, 2, false);
+        Chu(x, y0 + 275, "Nhóm thực hiện", 24, fDam, SON, 0, false);
+        for (int i = 0; i < NHOM.Length; i++)
+        {
+            float y = y0 + 334 + i * 124;   // mỗi người hai dòng kẻ (62 × 2)
+            Chu(x, y, NHOM[i][0], 28, fDam, MUC, 0, false);
+            Chu(xr, y + 4, NHOM[i][1], 24, fThuong, MUC, 2, false);
+            Chu(x, y + 50, NHOM[i][2], 20, fNghieng, nhat, 0, false);
+            Chu(x, y + 78, NHOM[i][3], 20, fNghieng, nhat, 0, false);
+        }
+        Chu(x, y0 + 708, "Kiểm thử: cả ba thành viên.", 22, fThuong, MUC, 0, false);
+        Chu(xr, y0 + 770, "Đà Lạt, tháng 12 năm 2026", 22, fNghieng, nhat, 2, false);
+        GoiYPhim("Enter / Esc / chuột phải  quay lại", y0 + 880);
     }
 
     // 04–07 — cài đặt (trang sổ)
